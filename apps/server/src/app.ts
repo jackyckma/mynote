@@ -1,13 +1,32 @@
 import { buildStoredZip } from "@mynote/core";
 import { Hono } from "hono";
+import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { NoteStore, StoreError, type NotePatch } from "./store.ts";
+
+const DESKTOP_ORIGINS = new Set([
+  "http://tauri.localhost",
+  "https://tauri.localhost",
+  "tauri://localhost",
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  "http://localhost:1420",
+  "http://127.0.0.1:1420",
+]);
 
 export function createApp(store: NoteStore, options: { token?: string | null } = {}): Hono {
   const app = new Hono();
   const token = options.token === undefined ? process.env.MYNOTE_TOKEN : options.token || undefined;
 
+  app.use("/api/*", cors({
+    origin: (origin) => (DESKTOP_ORIGINS.has(origin) ? origin : null),
+    allowMethods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+    allowHeaders: ["Content-Type", "Authorization"],
+    maxAge: 600,
+  }));
+
   app.use("/api/*", async (c, next) => {
+    if (c.req.method === "OPTIONS") return next();
     if (token && c.req.header("authorization") !== `Bearer ${token}`) {
       return c.json({ error: "unauthorized" }, 401);
     }

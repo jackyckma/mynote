@@ -2,7 +2,9 @@
 
 **Last updated:** 2026-12-03
 
-基底路徑 `/api`。若設定了 `MYNOTE_TOKEN`，每個請求都要 `Authorization: Bearer <token>`。
+基底路徑 `/api`。若設定了 `MYNOTE_TOKEN`，每個請求都要 `Authorization: Bearer <token>`。預檢 `OPTIONS` 不檢查 token。
+
+桌面視窗從 `http://tauri.localhost`、`https://tauri.localhost` 或 `tauri://localhost` 呼叫本機 API 時，回應會帶對應的 `Access-Control-Allow-Origin`。其他來源不會。
 
 | 方法 | 路徑 | 說明 |
 |------|------|------|
@@ -26,7 +28,7 @@
 
 欄位 `columnKey`：`inbox` `now` `later` `done`。紙色 `paper`：`cream` `blush` `sage` `mist` `butter`。
 
-衝突時 HTTP 409，本體 `{ error }`。
+衝突時 HTTP 409，本體 `{ error }`。代理寫回前若筆記版本已變，不會覆蓋，並在錯誤訊息留下暫存 Markdown 的路徑。
 
 ## CLI
 

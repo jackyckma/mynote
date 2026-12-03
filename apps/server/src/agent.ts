@@ -13,6 +13,7 @@ export async function editWithAgent(store: NoteStore, id: string): Promise<NoteD
   const note = store.get(id);
   const directory = mkdtempSync(path.join(tmpdir(), "mynote-"));
   const file = path.join(directory, "note.md");
+  let keepFile = false;
   try {
     writeFileSync(file, serializeNoteFile({
       id: note.id,
@@ -28,10 +29,24 @@ export async function editWithAgent(store: NoteStore, id: string): Promise<NoteD
     }));
     const rendered = command.replaceAll("{{file}}", file);
     await runCommand(rendered, file);
-    const imported = store.importTexts([readFileSync(file, "utf8")]);
-    return store.get(imported.ids[0] ?? id);
+    try {
+      const latest = store.get(id);
+      if (latest.updatedAt !== note.updatedAt) {
+        throw new StoreError(409, "conflict");
+      }
+      const imported = store.importTexts([readFileSync(file, "utf8")], {
+        expectedById: { [id]: note.updatedAt },
+      });
+      return store.get(imported.ids[0] ?? id);
+    } catch (error) {
+      if (error instanceof StoreError && error.status === 409) {
+        keepFile = true;
+        throw new StoreError(409, `這則筆記在代理工作時被改過，沒有覆蓋。代理結果留在 ${file}`);
+      }
+      throw error;
+    }
   } finally {
-    rmSync(directory, { recursive: true, force: true });
+    if (!keepFile) rmSync(directory, { recursive: true, force: true });
   }
 }
 

@@ -25,6 +25,40 @@ export function isPaper(value: string): value is PaperKey {
   return PAPERS.some((paper) => paper.key === value);
 }
 
+export interface NoteDraft {
+  id: string;
+  title: string;
+  body: string;
+  columnKey: ColumnKey;
+  paper: PaperKey;
+  pinned: boolean;
+  archived: boolean;
+  posX: number | null;
+  posY: number | null;
+  width: number | null;
+  height: number | null;
+  updatedAt: string;
+}
+
+/** Keep a newer local draft when a save response belongs to another note or arrived late. */
+export function reconcileNote<T extends NoteDraft>(local: T, saved: T, dirty: boolean): T | null {
+  if (local.id !== saved.id) return null;
+  if (!dirty) return saved;
+  return {
+    ...saved,
+    title: local.title,
+    body: local.body,
+    columnKey: local.columnKey,
+    paper: local.paper,
+    pinned: local.pinned,
+    archived: local.archived,
+    posX: local.posX,
+    posY: local.posY,
+    width: local.width,
+    height: local.height,
+  };
+}
+
 export function isManualLinkKind(value: string): value is Exclude<LinkKind, "wikilink"> {
   return value === "related" || value === "references";
 }

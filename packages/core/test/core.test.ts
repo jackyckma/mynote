@@ -7,10 +7,30 @@ import {
   extractWikilinks,
   parseNoteFile,
   readStoredZip,
+  reconcileNote,
   segmentNote,
   serializeNoteFile,
   setTaskDone,
+  type NoteDraft,
 } from "../src/index.ts";
+
+function draft(partial: Partial<NoteDraft> = {}): NoteDraft {
+  return {
+    id: "note-a",
+    title: "舊題",
+    body: "舊文",
+    columnKey: "inbox",
+    paper: "cream",
+    pinned: false,
+    archived: false,
+    posX: null,
+    posY: null,
+    width: null,
+    height: null,
+    updatedAt: "t0",
+    ...partial,
+  };
+}
 
 test("task lines toggle without touching the rest of the note", () => {
   const source = "前言\n- [ ] 買紙\n- [x] 寫下\n結尾";
@@ -55,6 +75,17 @@ test("markdown file round-trips title, tags, and manual links", () => {
 
 test("a heading becomes the title when there is no front matter", () => {
   assert.equal(parseNoteFile("# 只有標題\n\n本文").title, "只有標題");
+});
+
+test("a late save does not replace a newer draft or another note", () => {
+  const local = draft({ title: "新題", body: "新文", updatedAt: "t0" });
+  const saved = draft({ title: "舊題", body: "舊文", updatedAt: "t1" });
+  const merged = reconcileNote(local, saved, true);
+  assert.equal(merged?.title, "新題");
+  assert.equal(merged?.body, "新文");
+  assert.equal(merged?.updatedAt, "t1");
+  assert.equal(reconcileNote(local, saved, false)?.body, "舊文");
+  assert.equal(reconcileNote(local, draft({ id: "note-b" }), true), null);
 });
 
 test("stored zip is readable and the crc of a known string is stable", () => {

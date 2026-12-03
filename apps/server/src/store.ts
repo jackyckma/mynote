@@ -403,14 +403,19 @@ export class NoteStore {
     });
   }
 
-  importTexts(texts: string[]): { ids: string[]; warnings: string[] } {
+  importTexts(texts: string[], options?: { expectedById?: Record<string, string> }): { ids: string[]; warnings: string[] } {
     const warnings: string[] = [];
     const ids: string[] = [];
+    const parsed: ReturnType<typeof parseNoteFile>[] = [];
     this.transaction(() => {
       for (const text of texts) {
         const file = parseNoteFile(text);
-        const id = this.upsertFile(file);
-        ids.push(id);
+        parsed.push(file);
+        ids.push(this.upsertFile(file, expectedStamp(file.id, options?.expectedById)));
+      }
+      for (const file of parsed) {
+        const fromId = cleanId(file.id);
+        if (!fromId) continue;
         for (const link of file.links) {
           const target = this.db.prepare("SELECT id FROM notes WHERE id = ?").get(link.to);
           if (!target) {
@@ -420,7 +425,7 @@ export class NoteStore {
           this.db.prepare(`
             INSERT OR IGNORE INTO note_links (id, from_id, to_id, kind, created_at)
             VALUES (?, ?, ?, ?, ?)
-          `).run(randomUUID(), id, link.to, link.kind, new Date().toISOString());
+          `).run(randomUUID(), fromId, link.to, link.kind, new Date().toISOString());
         }
       }
       for (const id of ids) {
@@ -431,7 +436,7 @@ export class NoteStore {
     return { ids, warnings };
   }
 
-  private upsertFile(file: NoteFile): string {
+  private upsertFile(file: NoteFile, expectedUpdatedAt?: string): string {
     const existingId = cleanId(file.id);
     const found = existingId
       ? this.db.prepare("SELECT id FROM notes WHERE id = ?").get(existingId) as { id: string } | undefined
@@ -443,6 +448,7 @@ export class NoteStore {
         columnKey: file.columnKey,
         paper: file.paper,
         pinned: file.pinned,
+        expectedUpdatedAt,
       });
       this.replaceTags(found.id, file.tags);
       return found.id;
@@ -606,6 +612,11 @@ export class NoteStore {
       this.transactionDepth -= 1;
     }
   }
+}
+
+function expectedStamp(id: string | undefined, stamps: Record<string, string> | undefined): string | undefined {
+  if (!id || !stamps) return undefined;
+  return stamps[id] ?? stamps[cleanId(id) ?? ""];
 }
 
 function cleanId(id: string | undefined): string | undefined {

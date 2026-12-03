@@ -230,6 +230,7 @@ button { cursor: pointer; }
 }
 .sticky-sheet footer button { width: auto; border-radius: 999px; padding: 6px 12px; }
 .sticky-sheet textarea { flex: 1; min-height: 280px; resize: none; }
+.sticky-error { margin: 0 0 8px; color: #8d3b45; }
 .modal-back { position: fixed; inset: 0; background: rgba(48, 30, 18, 0.4); display: grid; place-items: center; padding: 20px; }
 .modal { width: min(560px, 100%); background: #fbf6ee; color: #2c2118; border-radius: 18px; padding: 20px; box-shadow: 0 24px 60px rgba(40, 20, 10, 0.3); }
 .modal h2 { font-family: Fraunces, Palatino, serif; margin: 0 0 8px; }

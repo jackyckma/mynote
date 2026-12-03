@@ -154,7 +154,7 @@ async function main(): Promise<void> {
       const dir = flagString(flags, "dir");
       const files = dir
         ? readdirSync(dir).filter((name) => name.endsWith(".md")).map((name) => path.join(dir, name))
-        : rest;
+        : positionals.slice(1);
       const texts = files.filter((file) => statSync(file).isFile()).map((file) => readFileSync(file, "utf8"));
       print(store.importTexts(texts));
       return;

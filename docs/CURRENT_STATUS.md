@@ -12,7 +12,9 @@ MyNote 已有可運作的網頁、SQLite、CLI / API，以及 Tauri 2 的 Window
 - 看板：收件 / 現在 / 之後 / 完成，拖曳換欄。
 - 桌面：紙片可拖位置。瀏覽器以彈出視窗當便條。Tauri 的 `open_sticky` 會開無邊框、置頂小窗。
 - 資料：標籤、手動連結、`[[標題]]` 連結、封存、紙色、匯出 zip / 匯入 Markdown。
-- 代理：`mynote` CLI、HTTP API、可設定的外部指令（`{{file}}`）。
+- 代理：`mynote` CLI、HTTP API、可設定的外部指令（`{{file}}`）。代理工作中若筆記被改過，不會覆蓋，暫存檔留在錯誤訊息的路徑。
+- 書寫與便條：切換筆記或晚到的儲存回應會留下較新的草稿；標籤與連結只更新自己，不把未存的內文換回去。
+- 匯入：同一批檔案先全部建立，再補手動連結。`mynote import 一個檔.md` 會讀到那個檔。桌面 webview 來源可以跨來源呼叫 API。
 - 驗證：`./scripts/agent-verify.sh`（型別檢查與單元測試）。
 
 ## Known gaps

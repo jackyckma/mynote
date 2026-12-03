@@ -1,6 +1,7 @@
 import { COLUMNS, PAPERS, exportFilename, paperTilt, serializeNoteFile, setTaskDone, type ColumnKey, type PaperKey } from "@mynote/core";
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { api, downloadExport, downloadNoteFile, openSticky, type NoteDetail, type NoteSummary } from "./api";
+import { useDraftSaver } from "./draft";
 import { NoteBody } from "./rich";
 
 type View = "write" | "kanban" | "desk";
@@ -188,87 +189,29 @@ function WritePane({
   onDeleted: () => void;
   onError: (message: string) => void;
 }) {
-  const [note, setNote] = useState<NoteDetail | null>(null);
-  const [status, setStatus] = useState("讀取紙張…");
   const [tagDraft, setTagDraft] = useState("");
   const [linkTarget, setLinkTarget] = useState("");
-  const noteRef = useRef<NoteDetail | null>(null);
-  const revision = useRef("");
-  const dirty = useRef(false);
-  const saving = useRef(false);
-  const timer = useRef(0);
+  const draft = useDraftSaver(id, onChange);
+  const note = draft.note;
+  const status = draft.status;
 
-  useEffect(() => {
-    let dead = false;
-    api.note(id).then((loaded) => {
-      if (dead) return;
-      noteRef.current = loaded;
-      revision.current = loaded.updatedAt;
-      setNote(loaded);
-      setStatus("已攤開");
-    }).catch((reason: Error) => onError(reason.message));
-    return () => {
-      dead = true;
-    };
-  }, [id, onError]);
-
-  const flush = useCallback(async () => {
-    const current = noteRef.current;
-    if (!current) return;
-    if (saving.current) {
-      dirty.current = true;
-      return;
-    }
-    saving.current = true;
-    dirty.current = false;
-    setStatus("正在收進抽屜…");
+  async function changeMeta(work: () => Promise<NoteDetail>): Promise<boolean> {
     try {
-      const saved = await api.patch(current.id, {
-        title: current.title,
-        body: current.body,
-        columnKey: current.columnKey,
-        paper: current.paper,
-        pinned: current.pinned,
-        archived: current.archived,
-        posX: current.posX,
-        posY: current.posY,
-        expectedUpdatedAt: revision.current,
-      });
-      revision.current = saved.updatedAt;
-      if (!dirty.current) {
-        noteRef.current = { ...saved, body: saved.body, title: saved.title };
-        setNote(saved);
-      }
-      setStatus("已收好");
+      await draft.flush();
+      draft.adopt(await work());
       onChange();
-    } catch (error) {
-      const code = (error as { status?: number }).status;
-      if (code === 409) {
-        const fresh = await api.note(current.id);
-        noteRef.current = fresh;
-        revision.current = fresh.updatedAt;
-        dirty.current = false;
-        setNote(fresh);
-      }
-      setStatus(error instanceof Error ? error.message : "儲存失敗");
-    } finally {
-      saving.current = false;
-      if (dirty.current) void flush();
+      return true;
+    } catch (reason) {
+      onError(reason instanceof Error ? reason.message : "沒有寫上");
+      return false;
     }
-  }, [onChange]);
-
-  function edit(partial: Partial<NoteDetail>): void {
-    setNote((current) => {
-      if (!current) return current;
-      const next = { ...current, ...partial };
-      noteRef.current = next;
-      return next;
-    });
-    dirty.current = true;
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => void flush(), 450);
   }
 
+  function edit(partial: Partial<NoteDetail>): void {
+    draft.edit(partial);
+  }
+
+  if (!note && draft.error) return <p className="loading">{draft.error}</p>;
   if (!note) return <p className="loading">正在把紙攤開…</p>;
 
   const showSource = mode !== "preview";
@@ -325,23 +268,14 @@ function WritePane({
           event.preventDefault();
           const name = tagDraft.trim();
           if (!name) return;
-          void api.addTag(note.id, name).then((saved) => {
-            noteRef.current = saved;
-            revision.current = saved.updatedAt;
-            setNote(saved);
-            setTagDraft("");
-            onChange();
-          }).catch((reason: Error) => onError(reason.message));
+          void changeMeta(() => api.addTag(note.id, name)).then((saved) => {
+            if (saved) setTagDraft("");
+          });
         }}>
           <span>標籤</span>
           <div className="chips">
             {note.tags.map((name) => (
-              <button type="button" key={name} onClick={() => void api.removeTag(note.id, name).then((saved) => {
-                noteRef.current = saved;
-                revision.current = saved.updatedAt;
-                setNote(saved);
-                onChange();
-              })}>{name} ×</button>
+              <button type="button" key={name} onClick={() => void changeMeta(() => api.removeTag(note.id, name))}>{name} ×</button>
             ))}
           </div>
           <input value={tagDraft} onChange={(event) => setTagDraft(event.target.value)} placeholder="加上標籤" />
@@ -353,7 +287,10 @@ function WritePane({
               <li key={link.id}>
                 <button type="button" onClick={() => go(`#/write/${link.toId}`)}>{link.otherTitle}</button>
                 <em>{link.kind === "wikilink" ? "文中" : link.kind === "references" ? "引用" : "相關"}</em>
-                {link.kind !== "wikilink" ? <button type="button" onClick={() => void api.removeLink(link.id).then(() => api.note(note.id)).then((saved) => setNote(saved))}>移除</button> : null}
+                {link.kind !== "wikilink" ? <button type="button" onClick={() => void changeMeta(async () => {
+                  await api.removeLink(link.id);
+                  return api.note(note.id);
+                })}>移除</button> : null}
               </li>
             ))}
             {note.backlinks.map((link) => (
@@ -369,11 +306,7 @@ function WritePane({
             </select>
             <button type="button" onClick={() => {
               if (!linkTarget) return;
-              void api.addLink(note.id, linkTarget, "related").then((saved) => {
-                noteRef.current = saved;
-                revision.current = saved.updatedAt;
-                setNote(saved);
-              });
+              void changeMeta(() => api.addLink(note.id, linkTarget, "related"));
             }}>連上</button>
           </div>
         </div>
@@ -488,21 +421,16 @@ function startDrag(
 }
 
 function StickyNote({ id }: { id: string }) {
-  const [note, setNote] = useState<NoteDetail | null>(null);
   const [editing, setEditing] = useState(false);
-  const [error, setError] = useState("");
-  const noteRef = useRef<NoteDetail | null>(null);
-  const timer = useRef(0);
+  const draft = useDraftSaver(id);
+  const note = draft.note;
   useEffect(() => {
     document.body.classList.add("is-sticky");
-    api.note(id).then((loaded) => {
-      noteRef.current = loaded;
-      setNote(loaded);
-    }).catch((reason: Error) => setError(reason.message));
     return () => document.body.classList.remove("is-sticky");
-  }, [id]);
+  }, []);
 
   async function close(): Promise<void> {
+    await draft.flush();
     if ("__TAURI_INTERNALS__" in window) {
       const { getCurrentWindow } = await import("@tauri-apps/api/window");
       await getCurrentWindow().close();
@@ -511,28 +439,7 @@ function StickyNote({ id }: { id: string }) {
     window.close();
   }
 
-  function queueSave(partial: Partial<NoteDetail>): void {
-    const current = noteRef.current;
-    if (!current) return;
-    const next = { ...current, ...partial };
-    noteRef.current = next;
-    setNote(next);
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => {
-      const latest = noteRef.current;
-      if (!latest) return;
-      void api.patch(latest.id, {
-        title: latest.title,
-        body: latest.body,
-        expectedUpdatedAt: latest.updatedAt,
-      }).then((saved) => {
-        noteRef.current = saved;
-        setNote(saved);
-      }).catch((reason: Error) => setError(reason.message));
-    }, 400);
-  }
-
-  if (error) return <p className="sticky-sheet">{error}</p>;
+  if (!note && draft.error) return <p className="sticky-sheet">{draft.error}</p>;
   if (!note) return <p className="sticky-sheet">正在取出這張便條…</p>;
   return (
     <article className="sticky-sheet" data-paper={note.paper}>
@@ -540,11 +447,12 @@ function StickyNote({ id }: { id: string }) {
         <strong data-tauri-drag-region>{note.title}</strong>
         <button onClick={() => void close()} aria-label="關閉便條">×</button>
       </header>
+      {draft.error ? <p className="sticky-error">{draft.error}</p> : null}
       {editing ? (
-        <textarea value={note.body} aria-label="便條內文" onChange={(event) => queueSave({ body: event.target.value })} />
+        <textarea value={note.body} aria-label="便條內文" onChange={(event) => draft.edit({ body: event.target.value }, 400)} />
       ) : (
         <div onDoubleClick={() => setEditing(true)}>
-          <NoteBody body={note.body} onToggleTask={(line, done) => queueSave({ body: setTaskDone(note.body, line, done) })} />
+          <NoteBody body={note.body} onToggleTask={(line, done) => draft.edit({ body: setTaskDone(note.body, line, done) }, 400)} />
         </div>
       )}
       <footer>
@@ -567,7 +475,7 @@ function Settings({ onClose }: { onClose: () => void }) {
         void api.saveSettings(command).then(() => setNote("已記住這道指令。")).catch((reason: Error) => setNote(reason.message));
       }}>
         <h2>把紙交給代理</h2>
-        <p>指令裡的 <code>{"{{file}}"}</code> 會換成暫存的 Markdown。代理改完檔案、結束代碼為 0，內容就寫回資料庫。也可以用環境變數 <code>MYNOTE_FILE</code>。</p>
+        <p>指令裡的 <code>{"{{file}}"}</code> 會換成暫存的 Markdown。代理改完檔案、結束代碼為 0，內容就寫回資料庫。也可以用環境變數 <code>MYNOTE_FILE</code>。若這段時間紙被改過，不會覆蓋，暫存檔會留在錯誤訊息裡的路徑。</p>
         <textarea value={command} onChange={(event) => setCommand(event.target.value)} placeholder='例如 claude -p "修這則筆記" {{file}}' aria-label="代理指令" />
         <div className="modal-actions">
           <button type="submit">記住</button>
