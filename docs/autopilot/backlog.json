@@ -1,0 +1,91 @@
+{
+  "_schema": {
+    "task": {
+      "id": "T-0001",
+      "lane": "optional owning area",
+      "phase": "optional grouping",
+      "title": "one-line summary",
+      "description": "specific enough for an unattended agent; include paths and constraints",
+      "acceptance": ["shell commands that exit 0 from repo root"],
+      "deps": [],
+      "flag": "FEATURE_FLAG_NAME or null",
+      "status": "ready | in_progress | in_review | blocked | done | needs_human",
+      "retries": 0,
+      "feedback": []
+    },
+    "defaults": {
+      "retry_budget": 2,
+      "merge_gate": "green-only",
+      "base_acceptance": ["./scripts/agent-verify.sh"]
+    }
+  },
+  "tasks": [
+    {
+      "id": "T-0301",
+      "lane": "server",
+      "phase": "search",
+      "title": "用 FTS5 搜尋筆記並回傳摘錄",
+      "description": "在 apps/server/src/store.ts 為筆記標題與內文建立 FTS5（notes_fts），並在新增、更新、刪除時保持同步。GET /api/notes?q= 改走 FTS，每筆多一個 snippet 字串（沒有查詢時可為空字串，既有欄位保持不變）。新增 apps/server/test/fts.test.ts：建立兩則筆記，用只有其中一則才有的詞搜尋，斷言只命中那一則且 snippet 含該詞。不要換掉 node:sqlite，不要加 npm 依賴。做完跑 ./scripts/agent-verify.sh。",
+      "acceptance": [
+        "node --experimental-strip-types --test apps/server/test/fts.test.ts",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [],
+      "flag": null,
+      "status": "ready",
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0302",
+      "lane": "editor",
+      "phase": "write",
+      "title": "來源模式的斜線指令",
+      "description": "在 packages/core 新增 expandSlashLine(line: string): string | null。`/mermaid` 展開成含 flowchart 的 mermaid 圍欄，`/task` 展開成 `- [ ] `，`/quote` 展開成 `> `。不是這三個指令時回傳 null。從 packages/core/src/index.ts 匯出。在 apps/web 書寫區的 Markdown textarea，於游標所在行按下 Tab 且該行可展開時，取代該行並阻止預設焦點移動。測試放在 packages/core/test/slash.test.ts。不要改紙色或版面語彙。",
+      "acceptance": [
+        "node --experimental-strip-types --test packages/core/test/slash.test.ts",
+        "grep -q expandSlashLine apps/web/src/App.tsx",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [],
+      "flag": null,
+      "status": "ready",
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0303",
+      "lane": "agent",
+      "phase": "protocol",
+      "title": "stdio MCP：列出、讀取、建立、更新筆記",
+      "description": "新增 apps/server/src/mcp.ts，由 `mynote mcp`（apps/server/src/cli.ts）以 stdin/stdout 講 JSON-RPC，不要加 npm 依賴。支援 initialize、tools/list、tools/call。工具至少有 list_notes、get_note、create_note、update_note，內部沿用 NoteStore。新增 apps/server/test/mcp.test.ts：spawn CLI，送 initialize 與 tools/list，斷言四個工具名稱都在。協議錯誤回 JSON-RPC error，不要把記錄打到 stdout。",
+      "acceptance": [
+        "node --experimental-strip-types --test apps/server/test/mcp.test.ts",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [],
+      "flag": null,
+      "status": "ready",
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0304",
+      "lane": "editor",
+      "phase": "write",
+      "title": "命令面板，並把 E-02 標成完成",
+      "description": "在 packages/core 新增 filterCommands(commands, query)，以標題做不分大小寫的包含比對，空白查詢回傳全部。在網頁按 Ctrl+K 或 Cmd+K 打開面板，至少包含：新的一張、書寫、看板、桌面、匯出。選擇後執行對應動作並關閉面板。測試放在 packages/core/test/commands.test.ts。同一輪把 docs/autopilot/roadmap.json 裡 E-02 的 status 改成 done。不要新增 E-02 以外的任務，不要改已決定以外的產品方向。",
+      "acceptance": [
+        "node --experimental-strip-types --test packages/core/test/commands.test.ts",
+        "grep -q filterCommands apps/web/src/App.tsx",
+        "node --experimental-strip-types -e \"import {readFileSync} from 'node:fs'; const doc=JSON.parse(readFileSync('docs/autopilot/roadmap.json','utf8')); const epic=doc.epics.find((item)=>item.id==='E-02'); if(!epic || epic.status!=='done') process.exit(1);\"",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": ["T-0301", "T-0302", "T-0303"],
+      "flag": null,
+      "status": "ready",
+      "retries": 0,
+      "feedback": []
+    }
+  ]
+}

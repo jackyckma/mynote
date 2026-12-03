@@ -1,0 +1,335 @@
+export type ColumnKey = "inbox" | "now" | "later" | "done";
+export type PaperKey = "cream" | "blush" | "sage" | "mist" | "butter";
+export type LinkKind = "related" | "references" | "wikilink";
+
+export const COLUMNS: { key: ColumnKey; label: string }[] = [
+  { key: "inbox", label: "收件" },
+  { key: "now", label: "現在" },
+  { key: "later", label: "之後" },
+  { key: "done", label: "完成" },
+];
+
+export const PAPERS: { key: PaperKey; label: string }[] = [
+  { key: "cream", label: "米紙" },
+  { key: "blush", label: "胭脂" },
+  { key: "sage", label: "苔綠" },
+  { key: "mist", label: "霧藍" },
+  { key: "butter", label: "奶油" },
+];
+
+export function isColumn(value: string): value is ColumnKey {
+  return COLUMNS.some((column) => column.key === value);
+}
+
+export function isPaper(value: string): value is PaperKey {
+  return PAPERS.some((paper) => paper.key === value);
+}
+
+export function isManualLinkKind(value: string): value is Exclude<LinkKind, "wikilink"> {
+  return value === "related" || value === "references";
+}
+
+const TASK_LINE = /^(\s*[-*+]\s+)\[([ xX])\]\s?(.*)$/;
+
+export interface TaskLine {
+  line: number;
+  done: boolean;
+  text: string;
+}
+
+export function parseTaskLine(line: string): { done: boolean; text: string } | null {
+  const match = TASK_LINE.exec(line);
+  if (!match) return null;
+  return { done: match[2].toLowerCase() === "x", text: match[3] };
+}
+
+export function extractTasks(markdown: string): TaskLine[] {
+  return markdown.split("\n").flatMap((line, index) => {
+    const task = parseTaskLine(line);
+    return task ? [{ line: index, done: task.done, text: task.text }] : [];
+  });
+}
+
+export function setTaskDone(markdown: string, line: number, done: boolean): string {
+  const lines = markdown.split("\n");
+  const current = lines[line];
+  if (current === undefined) return markdown;
+  const match = TASK_LINE.exec(current);
+  if (!match) return markdown;
+  lines[line] = `${match[1]}[${done ? "x" : " "}] ${match[3]}`;
+  return lines.join("\n");
+}
+
+export function extractWikilinks(markdown: string): string[] {
+  const found: string[] = [];
+  const pattern = /\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|[^\]]+)?\]\]/g;
+  for (const match of markdown.matchAll(pattern)) {
+    const title = match[1].trim();
+    if (title && !found.includes(title)) found.push(title);
+  }
+  return found;
+}
+
+export type NoteBlock =
+  | { type: "markdown"; text: string }
+  | { type: "task"; line: number; done: boolean; text: string }
+  | { type: "mermaid"; text: string };
+
+export function segmentNote(markdown: string): NoteBlock[] {
+  const lines = markdown.split("\n");
+  const blocks: NoteBlock[] = [];
+  const buffer: string[] = [];
+  const flush = () => {
+    if (buffer.length === 0) return;
+    blocks.push({ type: "markdown", text: buffer.join("\n") });
+    buffer.length = 0;
+  };
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (/^```mermaid\s*$/.test(line.trim())) {
+      flush();
+      const chart: string[] = [];
+      index += 1;
+      while (index < lines.length && !/^```\s*$/.test(lines[index].trim())) {
+        chart.push(lines[index]);
+        index += 1;
+      }
+      blocks.push({ type: "mermaid", text: chart.join("\n") });
+      continue;
+    }
+    const task = parseTaskLine(line);
+    if (task) {
+      flush();
+      blocks.push({ type: "task", line: index, done: task.done, text: task.text });
+      continue;
+    }
+    buffer.push(line);
+  }
+  flush();
+  return blocks;
+}
+
+export function paperTilt(id: string): number {
+  let hash = 0;
+  for (const char of id) hash = (hash * 33 + char.charCodeAt(0)) >>> 0;
+  return ((hash % 50) - 25) / 12;
+}
+
+export function exportFilename(title: string, id: string): string {
+  const base = title
+    .normalize("NFKC")
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 60) || "note";
+  return `${base}-${id.slice(0, 8)}.md`;
+}
+
+export interface NoteFileLink {
+  to: string;
+  kind: Exclude<LinkKind, "wikilink">;
+}
+
+export interface NoteFile {
+  id?: string;
+  title: string;
+  body: string;
+  columnKey?: ColumnKey;
+  paper?: PaperKey;
+  tags: string[];
+  links: NoteFileLink[];
+  pinned?: boolean;
+}
+
+function unquote(value: string): string {
+  const trimmed = value.trim();
+  if (trimmed.startsWith('"') || trimmed.startsWith("'")) {
+    try {
+      return JSON.parse(trimmed.startsWith("'") ? `"${trimmed.slice(1, -1)}"` : trimmed) as string;
+    } catch {
+      return trimmed.replace(/^['"]|['"]$/g, "");
+    }
+  }
+  return trimmed;
+}
+
+function parseTagList(value: string): string[] {
+  const trimmed = value.trim();
+  if (!trimmed) return [];
+  if (trimmed.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(trimmed) as unknown;
+      if (Array.isArray(parsed)) {
+        return parsed.map((item) => String(item).trim()).filter(Boolean);
+      }
+    } catch {
+      /* fall through */
+    }
+  }
+  return trimmed.split(",").map((item) => unquote(item)).filter(Boolean);
+}
+
+export function parseNoteFile(text: string): NoteFile {
+  const source = text.replace(/^\uFEFF/, "");
+  const matched = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(source);
+  if (!matched) {
+    const heading = /^#\s+(.+)$/m.exec(source);
+    return { title: heading?.[1]?.trim() || "未命名", body: source, tags: [], links: [] };
+  }
+
+  let title = "";
+  let id: string | undefined;
+  let columnKey: ColumnKey | undefined;
+  let paper: PaperKey | undefined;
+  let pinned: boolean | undefined;
+  const tags: string[] = [];
+  const links: NoteFileLink[] = [];
+  let pending: { to?: string; kind?: string } | null = null;
+  const flushLink = () => {
+    if (pending?.to && isManualLinkKind(pending.kind || "related")) {
+      links.push({ to: pending.to, kind: (pending.kind as NoteFileLink["kind"]) || "related" });
+    }
+    pending = null;
+  };
+
+  for (const line of matched[1].split(/\r?\n/)) {
+    if (/^\s+-\s+to:\s*/.test(line)) {
+      flushLink();
+      pending = { to: unquote(line.replace(/^\s+-\s+to:\s*/, "")) };
+      continue;
+    }
+    if (/^\s+kind:\s*/.test(line) && pending) {
+      pending.kind = unquote(line.replace(/^\s+kind:\s*/, ""));
+      continue;
+    }
+    flushLink();
+    const field = /^([A-Za-z_]+):\s*(.*)$/.exec(line);
+    if (!field) continue;
+    const key = field[1];
+    const value = unquote(field[2]);
+    if (key === "title") title = value;
+    else if (key === "id") id = value;
+    else if (key === "column" && isColumn(value)) columnKey = value;
+    else if (key === "paper" && isPaper(value)) paper = value;
+    else if (key === "pinned") pinned = value === "true";
+    else if (key === "tags") tags.push(...parseTagList(field[2]));
+  }
+  flushLink();
+
+  const body = matched[2].replace(/^\n/, "");
+  if (!title) {
+    const heading = /^#\s+(.+)$/m.exec(body);
+    title = heading?.[1]?.trim() || "未命名";
+  }
+  return { id, title, body, columnKey, paper, tags, links, pinned };
+}
+
+export function serializeNoteFile(file: NoteFile): string {
+  const lines = ["---"];
+  if (file.id) lines.push(`id: ${file.id}`);
+  lines.push(`title: ${JSON.stringify(file.title)}`);
+  if (file.columnKey) lines.push(`column: ${file.columnKey}`);
+  if (file.paper) lines.push(`paper: ${file.paper}`);
+  lines.push(`tags: ${JSON.stringify(file.tags)}`);
+  lines.push(`pinned: ${file.pinned ? "true" : "false"}`);
+  if (file.links.length > 0) {
+    lines.push("links:");
+    for (const link of file.links) {
+      lines.push(`  - to: ${link.to}`);
+      lines.push(`    kind: ${link.kind}`);
+    }
+  }
+  lines.push("---", "");
+  const body = file.body.replace(/^\n+/, "").replace(/\s+$/, "");
+  return `${lines.join("\n")}${body ? `\n${body}\n` : ""}`;
+}
+
+function crc32(data: Uint8Array): number {
+  let crc = -1;
+  for (let index = 0; index < data.length; index += 1) {
+    crc ^= data[index];
+    for (let bit = 0; bit < 8; bit += 1) {
+      crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+    }
+  }
+  return (~crc) >>> 0;
+}
+
+export function crc32Text(text: string): number {
+  return crc32(new TextEncoder().encode(text));
+}
+
+export function buildStoredZip(files: { name: string; text: string }[]): Uint8Array {
+  const encoder = new TextEncoder();
+  const locals: Uint8Array[] = [];
+  const centrals: Uint8Array[] = [];
+  let offset = 0;
+  for (const file of files) {
+    const name = encoder.encode(file.name);
+    const data = encoder.encode(file.text);
+    const crc = crc32(data);
+    const local = new Uint8Array(30 + name.length + data.length);
+    const view = new DataView(local.buffer);
+    view.setUint32(0, 0x04034b50, true);
+    view.setUint16(4, 20, true);
+    view.setUint16(6, 0x0800, true);
+    view.setUint32(14, crc, true);
+    view.setUint32(18, data.length, true);
+    view.setUint32(22, data.length, true);
+    view.setUint16(26, name.length, true);
+    local.set(name, 30);
+    local.set(data, 30 + name.length);
+    locals.push(local);
+
+    const central = new Uint8Array(46 + name.length);
+    const centralView = new DataView(central.buffer);
+    centralView.setUint32(0, 0x02014b50, true);
+    centralView.setUint16(4, 20, true);
+    centralView.setUint16(6, 20, true);
+    centralView.setUint16(8, 0x0800, true);
+    centralView.setUint32(16, crc, true);
+    centralView.setUint32(20, data.length, true);
+    centralView.setUint32(24, data.length, true);
+    centralView.setUint16(28, name.length, true);
+    centralView.setUint32(42, offset, true);
+    central.set(name, 46);
+    centrals.push(central);
+    offset += local.length;
+  }
+  const centralSize = centrals.reduce((sum, part) => sum + part.length, 0);
+  const end = new Uint8Array(22);
+  const endView = new DataView(end.buffer);
+  endView.setUint32(0, 0x06054b50, true);
+  endView.setUint16(8, files.length, true);
+  endView.setUint16(10, files.length, true);
+  endView.setUint32(12, centralSize, true);
+  endView.setUint32(16, offset, true);
+  const parts = [...locals, ...centrals, end];
+  const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+  let cursor = 0;
+  for (const part of parts) {
+    out.set(part, cursor);
+    cursor += part.length;
+  }
+  return out;
+}
+
+export function readStoredZip(bytes: Uint8Array): { name: string; text: string }[] {
+  const decoder = new TextDecoder();
+  const files: { name: string; text: string }[] = [];
+  let cursor = 0;
+  while (cursor + 30 <= bytes.length) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset + cursor, bytes.length - cursor);
+    const signature = view.getUint32(0, true);
+    if (signature !== 0x04034b50) break;
+    const compressed = view.getUint32(18, true);
+    const nameLength = view.getUint16(26, true);
+    const extraLength = view.getUint16(28, true);
+    const name = decoder.decode(bytes.subarray(cursor + 30, cursor + 30 + nameLength));
+    const start = cursor + 30 + nameLength + extraLength;
+    const text = decoder.decode(bytes.subarray(start, start + compressed));
+    files.push({ name, text });
+    cursor = start + compressed;
+  }
+  return files;
+}

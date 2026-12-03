@@ -1,0 +1,12 @@
+{
+  "identifier": "default",
+  "description": "Main window and popped sticky notes",
+  "windows": ["*"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-close",
+    "core:window:allow-set-focus",
+    "core:window:allow-start-dragging",
+    "core:window:allow-set-always-on-top"
+  ]
+}
