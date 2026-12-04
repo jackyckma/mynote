@@ -36,13 +36,12 @@ MyNote 是自己的便條：Markdown 來源與預覽、看板、桌面便條、�
 
 | Item | Value |
 |------|-------|
-| Platform | Zeabur（尚未建立專案） |
-| Zeabur project ID | |
-| Service ID | |
-| Public URL | |
+| Platform | Coolify Cloud on netcup VPS（Zeabur 已停用；步驟見私有 repo `jackyckma/infra-runbook` 的 `docs/deploy-new-project.md`） |
+| Coolify app | `mynote`（project `core`） |
+| Public URL | https://mynote.prismstudio.cc |
 | Deploy branch | `main` |
 
-沒有 Zeabur 識別碼之前不要猜，也不要建立專案。見 `docs/autopilot/decisions.json` 的 D-001。對外聽候時必須有 `MYNOTE_TOKEN`。
+部署用根目錄的 `Dockerfile`，資料庫在持久儲存 `/data/mynote.sqlite`（`MYNOTE_DB`）。網頁沒有登入功能，暫時由 Coolify 基本驗證擋住；做出自己的登入後再關掉。對外聽候時必須有 `MYNOTE_TOKEN` 或前面有其他驗證。不要把密碼寫進版本庫。
 
 ## DNS / email (optional)
 
