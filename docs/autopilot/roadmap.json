@@ -27,7 +27,7 @@
       "id": "E-02",
       "title": "找得更快、寫得更快、代理協定",
       "goal": "FTS 搜尋、斜線指令、MCP、命令面板。",
-      "status": "approved",
+      "status": "done",
       "phase": "editor",
       "decomposes_into": ["T-0301", "T-0302", "T-0303", "T-0304"],
       "decisions": [],

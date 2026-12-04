@@ -59,6 +59,7 @@ const HELP = `MyNote 指令
   mynote export --out 資料夾
   mynote import <檔案...|--dir 資料夾>
   mynote agent edit <id>
+  mynote mcp
   mynote settings get
   mynote settings set agentCommand "<指令>"
 
@@ -157,6 +158,11 @@ async function main(): Promise<void> {
         : positionals.slice(1);
       const texts = files.filter((file) => statSync(file).isFile()).map((file) => readFileSync(file, "utf8"));
       print(store.importTexts(texts));
+      return;
+    }
+    if (group === "mcp") {
+      const { serveMcp } = await import("./mcp.ts");
+      await serveMcp(store, process.stdin, process.stdout);
       return;
     }
     if (group === "agent" && action === "edit" && rest[0]) {

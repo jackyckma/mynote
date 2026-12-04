@@ -10,7 +10,7 @@ MyNote 是一個人用的便條。網頁與 Windows 殼共用同一套 React 介
         ▼
 Hono（apps/server）── NoteStore ── node:sqlite
         │
-        ├── CLI `mynote`（同一套 Store）
+        ├── CLI `mynote` 與 `mynote mcp`（同一套 Store）
         └── 匯出的 Markdown / zip（不是資料來源）
 ```
 

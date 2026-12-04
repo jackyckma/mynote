@@ -12,6 +12,7 @@
 - 代理指令只來自設定或 `MYNOTE_AGENT_CMD`。API 不收命令字串。
 - 匯出 zip 使用 store（不壓縮）格式，放在 `@mynote/core`，測試不依賴系統的 unzip。
 - 視覺重新繪製壓花與花枝，不複製花笺的圖檔或程式。
+- 全文搜尋用 FTS5 的 trigram，所以中文三個字以上可以當子字串找。一兩個字 trigram 不會命中，這時改回包含比對，既有的「寫完」這類短詞仍找得到。
 
 ## Deviations
 

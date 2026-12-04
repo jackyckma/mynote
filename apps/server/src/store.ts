@@ -50,6 +50,7 @@ export interface NoteSummary {
   createdAt: string;
   updatedAt: string;
   tags: string[];
+  snippet: string;
 }
 
 export interface NoteDetail extends NoteSummary {
@@ -149,6 +150,15 @@ function likePattern(query: string): string {
   return `%${query.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
 }
 
+function plainSnippet(title: string, body: string, query: string): string {
+  const haystack = `${title}\n${body}`;
+  const index = haystack.toLowerCase().indexOf(query.toLowerCase());
+  if (index < 0) return "";
+  const start = Math.max(0, index - 24);
+  const end = Math.min(haystack.length, index + query.length + 24);
+  return haystack.slice(start, end).replace(/\s+/g, " ").trim();
+}
+
 export class NoteStore {
   private transactionDepth = 0;
   private db: DatabaseSync;
@@ -203,6 +213,25 @@ export class NoteStore {
         key TEXT PRIMARY KEY,
         value TEXT NOT NULL
       );
+      CREATE VIRTUAL TABLE IF NOT EXISTS notes_fts USING fts5(
+        note_id UNINDEXED,
+        title,
+        body,
+        tokenize = 'trigram'
+      );
+      CREATE TRIGGER IF NOT EXISTS notes_fts_insert AFTER INSERT ON notes BEGIN
+        INSERT INTO notes_fts(note_id, title, body) VALUES (new.id, new.title, new.body);
+      END;
+      CREATE TRIGGER IF NOT EXISTS notes_fts_delete AFTER DELETE ON notes BEGIN
+        DELETE FROM notes_fts WHERE note_id = old.id;
+      END;
+      CREATE TRIGGER IF NOT EXISTS notes_fts_update AFTER UPDATE ON notes BEGIN
+        DELETE FROM notes_fts WHERE note_id = old.id;
+        INSERT INTO notes_fts(note_id, title, body) VALUES (new.id, new.title, new.body);
+      END;
+      INSERT INTO notes_fts(note_id, title, body)
+      SELECT id, title, body FROM notes
+      WHERE id NOT IN (SELECT note_id FROM notes_fts);
     `);
     const store = new NoteStore(db);
     if (options.seed !== false && store.count() === 0) store.seed();
@@ -233,17 +262,30 @@ export class NoteStore {
   list(query: { q?: string; tag?: string; archived?: boolean } = {}): NoteSummary[] {
     const q = query.q?.trim() ?? "";
     const tag = query.tag?.trim() ?? "";
-    const rows = this.db.prepare(`
-      SELECT DISTINCT n.*
-      FROM notes n
-      LEFT JOIN note_tags nt ON nt.note_id = n.id
-      LEFT JOIN tags t ON t.id = nt.tag_id
-      WHERE (? = 1 OR n.archived = 0)
-        AND (? = '' OR n.title LIKE ? ESCAPE '\\' OR n.body LIKE ? ESCAPE '\\')
-        AND (? = '' OR t.name = ?)
-      ORDER BY n.pinned DESC, n.updated_at DESC
-    `).all(query.archived ? 1 : 0, q, likePattern(q), likePattern(q), tag, tag) as unknown as NoteRow[];
-    return rows.map((row) => this.summarize(row));
+    const snippets = q ? this.ftsSnippets(q) : new Map<string, string>();
+    const useFts = snippets.size > 0;
+    const rows = useFts
+      ? this.db.prepare(`
+          SELECT DISTINCT n.*
+          FROM notes n
+          LEFT JOIN note_tags nt ON nt.note_id = n.id
+          LEFT JOIN tags t ON t.id = nt.tag_id
+          WHERE (? = 1 OR n.archived = 0)
+            AND n.id IN (${[...snippets.keys()].map(() => "?").join(", ")})
+            AND (? = '' OR t.name = ?)
+          ORDER BY n.pinned DESC, n.updated_at DESC
+        `).all(query.archived ? 1 : 0, ...snippets.keys(), tag, tag) as unknown as NoteRow[]
+      : this.db.prepare(`
+          SELECT DISTINCT n.*
+          FROM notes n
+          LEFT JOIN note_tags nt ON nt.note_id = n.id
+          LEFT JOIN tags t ON t.id = nt.tag_id
+          WHERE (? = 1 OR n.archived = 0)
+            AND (? = '' OR n.title LIKE ? ESCAPE '\\' OR n.body LIKE ? ESCAPE '\\')
+            AND (? = '' OR t.name = ?)
+          ORDER BY n.pinned DESC, n.updated_at DESC
+        `).all(query.archived ? 1 : 0, q, likePattern(q), likePattern(q), tag, tag) as unknown as NoteRow[];
+    return rows.map((row) => this.summarize(row, snippets.get(row.id) || (q ? plainSnippet(row.title, row.body, q) : "")));
   }
 
   board(): Record<ColumnKey, NoteSummary[]> {
@@ -496,11 +538,37 @@ export class NoteStore {
     }
   }
 
-  private summarize(row: NoteRow): NoteSummary {
+  private ftsSnippets(query: string): Map<string, string> {
+    const phrase = `"${query.replaceAll('"', '""')}"`;
+    try {
+      const rows = this.db.prepare(`
+        SELECT note_id,
+          snippet(notes_fts, 2, '«', '»', '…', 18) AS body_snippet,
+          snippet(notes_fts, 1, '«', '»', '…', 12) AS title_snippet
+        FROM notes_fts
+        WHERE notes_fts MATCH ?
+      `).all(phrase) as { note_id: string; body_snippet: string; title_snippet: string }[];
+      const needle = query.toLowerCase();
+      const snippets = new Map<string, string>();
+      for (const row of rows) {
+        const chosen = [row.body_snippet, row.title_snippet].find((item) => item.toLowerCase().includes(needle))
+          ?? row.body_snippet
+          ?? "";
+        snippets.set(row.note_id, chosen);
+      }
+      return snippets;
+    } catch (error) {
+      console.error(error);
+      return new Map();
+    }
+  }
+
+  private summarize(row: NoteRow, snippet = ""): NoteSummary {
     return {
       id: row.id,
       title: row.title,
       excerpt: excerpt(row.body),
+      snippet,
       columnKey: isColumn(row.column_key) ? row.column_key : "inbox",
       paper: isPaper(row.paper) ? row.paper : "cream",
       pinned: Boolean(row.pinned),
