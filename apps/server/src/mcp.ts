@@ -1,3 +1,4 @@
+import { StringDecoder } from "node:string_decoder";
 import type { Readable, Writable } from "node:stream";
 import { NoteStore, StoreError } from "./store.ts";
 
@@ -65,9 +66,10 @@ const TOOLS = [
 
 export function serveMcp(store: NoteStore, input: Readable, output: Writable): Promise<void> {
   let buffer = "";
+  const decoder = new StringDecoder("utf8");
   return new Promise((resolve, reject) => {
-    const onData = (chunk: Buffer | string) => {
-      buffer += chunk.toString();
+    const take = (text: string) => {
+      buffer += text;
       const lines = buffer.split(/\r?\n/);
       buffer = lines.pop() ?? "";
       for (const line of lines) {
@@ -75,8 +77,13 @@ export function serveMcp(store: NoteStore, input: Readable, output: Writable): P
         handleLine(store, output, line);
       }
     };
-    input.on("data", onData);
-    input.on("end", () => resolve());
+    input.on("data", (chunk: Buffer | string) => {
+      take(typeof chunk === "string" ? chunk : decoder.write(chunk));
+    });
+    input.on("end", () => {
+      take(decoder.end());
+      resolve();
+    });
     input.on("error", reject);
   });
 }

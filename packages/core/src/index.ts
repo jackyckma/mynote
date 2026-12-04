@@ -59,14 +59,14 @@ export function reconcileNote<T extends NoteDraft>(local: T, saved: T, dirty: bo
   };
 }
 
-const SLASH_LINES: Record<string, string> = {
-  "/mermaid": "```mermaid\nflowchart LR\n  開始[開始] --> 下一步[下一步]\n```",
-  "/task": "- [ ] ",
-  "/quote": "> ",
-};
+const SLASH_LINES = new Map<string, string>([
+  ["/mermaid", "```mermaid\nflowchart LR\n  開始[開始] --> 下一步[下一步]\n```"],
+  ["/task", "- [ ] "],
+  ["/quote", "> "],
+]);
 
 export function expandSlashLine(line: string): string | null {
-  return SLASH_LINES[line.trim()] ?? null;
+  return SLASH_LINES.get(line.trim()) ?? null;
 }
 
 export function filterCommands<T extends { title: string }>(commands: T[], query: string): T[] {

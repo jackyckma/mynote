@@ -31,6 +31,32 @@ test("mcp lists the four note tools and rejects an unknown method", async () => 
   assert.doesNotMatch(stderr, /\{/);
 });
 
+test("mcp keeps a multibyte character split across stdin chunks", async () => {
+  const directory = mkdtempSync(path.join(tmpdir(), "mynote-mcp-"));
+  const db = path.join(directory, "notes.sqlite");
+  const cli = path.resolve("apps/server/src/cli.ts");
+  const child = spawn(process.execPath, ["--experimental-strip-types", cli, "mcp"], {
+    env: { ...process.env, MYNOTE_DB: db },
+  });
+  const chunks: Buffer[] = [];
+  child.stdout.on("data", (chunk: Buffer) => chunks.push(Buffer.from(chunk)));
+  const payload = Buffer.from(`${JSON.stringify({
+    jsonrpc: "2.0",
+    id: 4,
+    method: "tools/call",
+    params: { name: "create_note", arguments: { title: "中文標題", body: "中文內文" } },
+  })}\n`);
+  const splitAt = payload.indexOf(Buffer.from("中")) + 1;
+  child.stdin.write(payload.subarray(0, splitAt));
+  child.stdin.write(payload.subarray(splitAt));
+  const message = await waitForLines(() => Buffer.concat(chunks).toString("utf8"), 1);
+  child.stdin.end();
+  await new Promise((resolve) => child.on("close", resolve));
+  const saved = JSON.parse(message[0].result.content[0].text) as { title: string; body: string };
+  assert.equal(saved.title, "中文標題");
+  assert.equal(saved.body, "中文內文");
+});
+
 function waitForLines(read: () => string, count: number): Promise<Rpc[]> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(`只收到 ${read()}`)), 4000);
@@ -49,6 +75,10 @@ function waitForLines(read: () => string, count: number): Promise<Rpc[]> {
 
 interface Rpc {
   id: number;
-  result: { serverInfo: { name: string }; tools: { name: string }[] };
+  result: {
+    serverInfo: { name: string };
+    tools: { name: string }[];
+    content: { text: string }[];
+  };
   error: { code: number };
 }

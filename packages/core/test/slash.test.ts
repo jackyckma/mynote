@@ -8,4 +8,7 @@ test("slash lines expand into markdown", () => {
   assert.equal(expandSlashLine("  /quote"), "> ");
   assert.equal(expandSlashLine("/unknown"), null);
   assert.equal(expandSlashLine("不是指令"), null);
+  assert.equal(expandSlashLine("constructor"), null);
+  assert.equal(expandSlashLine("toString"), null);
+  assert.equal(expandSlashLine("__proto__"), null);
 });
