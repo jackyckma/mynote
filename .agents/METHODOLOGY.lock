@@ -1,0 +1,14 @@
+# Methodology bundle pin — update only after a manual sync (see framework-adoption.md).
+
+source: https://github.com/jackyckma/ai-dev-methodologies
+version: "1.9.0"
+source_commit: e0c4706
+synced_at: 2026-12-03
+synced_by: bootstrap
+lock_schema: 2
+manifest_version: "1.9.0"
+customized_files:
+  - .agents/instructions/project-guidelines.md
+  - docs/AGENT_ENV.md
+  - scripts/agent-verify.sh
+notes: Initial bootstrap. Customize project-owned files before serious agent work. framework-sync --apply fills files hashes.

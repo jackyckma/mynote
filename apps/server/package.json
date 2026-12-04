@@ -1,0 +1,15 @@
+{
+  "name": "@mynote/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --experimental-strip-types --watch src/index.ts",
+    "start": "node --experimental-strip-types src/index.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.13.7",
+    "@mynote/core": "*",
+    "hono": "^4.6.14"
+  }
+}

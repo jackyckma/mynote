@@ -1,0 +1,129 @@
+import type { ColumnKey, PaperKey, LinkKind } from "@mynote/core";
+
+export interface NoteSummary {
+  id: string;
+  title: string;
+  excerpt: string;
+  columnKey: ColumnKey;
+  paper: PaperKey;
+  pinned: boolean;
+  archived: boolean;
+  posX: number | null;
+  posY: number | null;
+  width: number | null;
+  height: number | null;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+  tags: string[];
+}
+
+export interface NoteLink {
+  id: string;
+  fromId: string;
+  toId: string;
+  kind: LinkKind;
+  otherTitle: string;
+}
+
+export interface NoteDetail extends NoteSummary {
+  body: string;
+  links: NoteLink[];
+  backlinks: NoteLink[];
+}
+
+export interface NotePatch {
+  title?: string;
+  body?: string;
+  columnKey?: ColumnKey;
+  paper?: PaperKey;
+  pinned?: boolean;
+  archived?: boolean;
+  posX?: number | null;
+  posY?: number | null;
+  width?: number | null;
+  height?: number | null;
+  expectedUpdatedAt?: string;
+  tags?: string[];
+}
+
+function apiBase(): string {
+  const tauri = "__TAURI_INTERNALS__" in window;
+  if (!tauri) return "";
+  if (location.protocol === "http:" && (location.port === "5173" || location.port === "1420")) return "";
+  return "http://127.0.0.1:8787";
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers);
+  if (init?.body) headers.set("content-type", "application/json");
+  const response = await fetch(`${apiBase()}${path}`, { ...init, headers });
+  if (response.status === 204) return undefined as T;
+  const isJson = response.headers.get("content-type")?.includes("json");
+  const payload = isJson ? await response.json() : await response.text();
+  if (!response.ok) {
+    const message = isJson && payload && typeof payload === "object" && "error" in payload
+      ? String(payload.error)
+      : response.statusText;
+    const error = new Error(message) as Error & { status?: number };
+    error.status = response.status;
+    throw error;
+  }
+  return payload as T;
+}
+
+export const api = {
+  notes: (query: { q?: string; tag?: string; archived?: boolean } = {}) => {
+    const params = new URLSearchParams();
+    if (query.q) params.set("q", query.q);
+    if (query.tag) params.set("tag", query.tag);
+    if (query.archived) params.set("archived", "1");
+    const suffix = params.toString() ? `?${params}` : "";
+    return request<NoteSummary[]>(`/api/notes${suffix}`);
+  },
+  note: (id: string) => request<NoteDetail>(`/api/notes/${id}`),
+  create: (body: NotePatch) => request<NoteDetail>("/api/notes", { method: "POST", body: JSON.stringify(body) }),
+  patch: (id: string, body: NotePatch) => request<NoteDetail>(`/api/notes/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+  remove: (id: string) => request<void>(`/api/notes/${id}`, { method: "DELETE" }),
+  addTag: (id: string, name: string) => request<NoteDetail>(`/api/notes/${id}/tags`, { method: "POST", body: JSON.stringify({ name }) }),
+  removeTag: (id: string, name: string) => request<NoteDetail>(`/api/notes/${id}/tags/${encodeURIComponent(name)}`, { method: "DELETE" }),
+  addLink: (id: string, toId: string, kind: "related" | "references") =>
+    request<NoteDetail>(`/api/notes/${id}/links`, { method: "POST", body: JSON.stringify({ toId, kind }) }),
+  removeLink: (linkId: string) => request<void>(`/api/links/${linkId}`, { method: "DELETE" }),
+  board: () => request<Record<ColumnKey, NoteSummary[]>>("/api/board"),
+  settings: () => request<{ agentCommand: string }>("/api/settings"),
+  saveSettings: (agentCommand: string) => request<{ agentCommand: string }>("/api/settings", { method: "PUT", body: JSON.stringify({ agentCommand }) }),
+  agentEdit: (id: string) => request<NoteDetail>("/api/agent/edit", { method: "POST", body: JSON.stringify({ id }) }),
+};
+
+export async function downloadExport(): Promise<void> {
+  const response = await fetch(`${apiBase()}/api/export.zip`);
+  if (!response.ok) throw new Error("匯出失敗");
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "mynote-export.zip";
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
+export async function openSticky(id: string, title: string): Promise<void> {
+  if ("__TAURI_INTERNALS__" in window) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    await invoke("open_sticky", { id, title });
+    return;
+  }
+  const features = "popup=yes,width=390,height=540";
+  window.open(`${location.origin}${location.pathname}#/sticky/${id}`, `sticky-${id}`, features);
+}
+
+export function downloadNoteFile(filename: string, content: string): void {
+  const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}

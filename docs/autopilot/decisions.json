@@ -1,0 +1,48 @@
+{
+  "_schema": {
+    "decision": {
+      "id": "D-001",
+      "title": "question",
+      "type": "product-direction | contract | compliance",
+      "context": "why human input is needed",
+      "options": [{ "id": "A", "label": "...", "implication": "..." }],
+      "recommendation": "option + why",
+      "default_if_silent": "A or null",
+      "opened_at": "YYYY-MM-DD",
+      "sla_days": 3,
+      "unblocks": ["T-0002"],
+      "status": "open | decided",
+      "decided_option": null,
+      "decided_note": null
+    },
+    "autonomy": "log_veto — reversible calls are decided by Maker and logged in backlog feedback; only product-direction / contract / compliance land here."
+  },
+  "decisions": [
+    {
+      "id": "D-001",
+      "title": "何時把網頁版部署到 Zeabur",
+      "type": "product-direction",
+      "context": "本機網頁與 Windows 殼的程式已能運作。公開網址需要 Zeabur 專案，而且必須設定 MYNOTE_TOKEN，否則資料庫會暴露在網路上。",
+      "options": [
+        {
+          "id": "A",
+          "label": "先不部署，繼續做本機與桌面",
+          "implication": "沒有公開網址，Checker 不做正式環境冒煙"
+        },
+        {
+          "id": "B",
+          "label": "建立只接受 token 的 Zeabur 服務",
+          "implication": "需要創辦人授權 Zeabur 專案，不能猜識別碼"
+        }
+      ],
+      "recommendation": "A",
+      "default_if_silent": null,
+      "opened_at": "2026-12-03",
+      "sla_days": 14,
+      "unblocks": [],
+      "status": "open",
+      "decided_option": null,
+      "decided_note": null
+    }
+  ]
+}

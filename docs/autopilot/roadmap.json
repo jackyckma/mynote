@@ -1,0 +1,47 @@
+{
+  "_schema": {
+    "purpose": "Founder-approved product direction. Maker REPLAN only decomposes status:approved epics.",
+    "epic": {
+      "id": "E-01",
+      "title": "one line",
+      "goal": "outcome",
+      "status": "approved | proposed | done | paused",
+      "phase": "optional",
+      "decomposes_into": ["T-0001"],
+      "decisions": [],
+      "notes": "constraints / flags"
+    }
+  },
+  "epics": [
+    {
+      "id": "E-01",
+      "title": "便條基礎",
+      "goal": "網頁可寫 Markdown、看看板、在桌面排便條，資料在 SQLite，並能用 CLI 與 API 交給代理。",
+      "status": "done",
+      "phase": "foundation",
+      "decomposes_into": [],
+      "decisions": [],
+      "notes": "已在主線的第一個產品切面完成。不要重做。"
+    },
+    {
+      "id": "E-02",
+      "title": "找得更快、寫得更快、代理協定",
+      "goal": "FTS 搜尋、斜線指令、MCP、命令面板。",
+      "status": "approved",
+      "phase": "editor",
+      "decomposes_into": ["T-0301", "T-0302", "T-0303", "T-0304"],
+      "decisions": [],
+      "notes": "範圍只有這四項。最後一項 T-0304 完成時把本史詩 status 改成 done。不要另開產品方向，不要換資料庫，不要改花紙視覺語彙。"
+    },
+    {
+      "id": "E-03",
+      "title": "Windows 安裝檔",
+      "goal": "在 Windows 上用 Tauri 打出可安裝的殼，便條是獨立、置頂、無邊框視窗。",
+      "status": "proposed",
+      "phase": "desktop",
+      "decomposes_into": [],
+      "decisions": [],
+      "notes": "尚未核准。需要能編過 Tauri 的環境後再拆任務。不要在 Linux Cloud Agent 上假裝安裝檔已完成。"
+    }
+  ]
+}

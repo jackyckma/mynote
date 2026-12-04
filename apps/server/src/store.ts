@@ -1,0 +1,625 @@
+import { randomUUID } from "node:crypto";
+import { mkdirSync } from "node:fs";
+import { homedir } from "node:os";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import {
+  exportFilename,
+  extractWikilinks,
+  isColumn,
+  isManualLinkKind,
+  isPaper,
+  parseNoteFile,
+  serializeNoteFile,
+  type ColumnKey,
+  type LinkKind,
+  type NoteFile,
+  type PaperKey,
+} from "@mynote/core";
+
+export class StoreError extends Error {
+  status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export interface NoteLinkView {
+  id: string;
+  fromId: string;
+  toId: string;
+  kind: LinkKind;
+  otherTitle: string;
+}
+
+export interface NoteSummary {
+  id: string;
+  title: string;
+  excerpt: string;
+  columnKey: ColumnKey;
+  paper: PaperKey;
+  pinned: boolean;
+  archived: boolean;
+  posX: number | null;
+  posY: number | null;
+  width: number | null;
+  height: number | null;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+  tags: string[];
+}
+
+export interface NoteDetail extends NoteSummary {
+  body: string;
+  links: NoteLinkView[];
+  backlinks: NoteLinkView[];
+}
+
+export interface NotePatch {
+  title?: string;
+  body?: string;
+  columnKey?: ColumnKey;
+  paper?: PaperKey;
+  pinned?: boolean;
+  archived?: boolean;
+  posX?: number | null;
+  posY?: number | null;
+  width?: number | null;
+  height?: number | null;
+  sortOrder?: number;
+  expectedUpdatedAt?: string;
+}
+
+export interface ExportedFile {
+  filename: string;
+  content: string;
+}
+
+interface NoteRow {
+  id: string;
+  title: string;
+  body: string;
+  column_key: string;
+  paper: string;
+  pinned: number;
+  archived: number;
+  pos_x: number | null;
+  pos_y: number | null;
+  width: number | null;
+  height: number | null;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+const SEED = [
+  {
+    id: "33333333-3333-4333-8333-333333333333",
+    title: "第二張",
+    column: "later" as const,
+    paper: "sage" as const,
+    tags: ["索引"],
+    posX: 210,
+    posY: 280,
+    body: "這張紙被另一則筆記用 `[[第二張]]` 指過來。\n\n連結存在資料庫裡，不依賴資料夾。\n",
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222222",
+    title: "今天的紙",
+    column: "now" as const,
+    paper: "butter" as const,
+    tags: ["今日"],
+    posX: 390,
+    posY: 48,
+    body: "## 待辦\n\n- [ ] 在來源與預覽之間切換\n- [ ] 把這張拖到看板上\n- [x] 打開 MyNote\n",
+  },
+  {
+    id: "11111111-1111-4111-8111-111111111111",
+    title: "歡迎寫在自己的紙上",
+    column: "inbox" as const,
+    paper: "blush" as const,
+    tags: ["入門"],
+    posX: 36,
+    posY: 28,
+    pinned: true,
+    body: "筆記住在內部資料庫。想帶走時，再匯出成 Markdown。\n\n用 `[[第二張]]` 連到另一張紙。看板看的是這些筆記坐在哪一欄，預覽則會畫出 Mermaid。\n\n```mermaid\nflowchart LR\n  書寫[書寫] --> 看板[看板]\n  書寫 --> 桌面[桌面便條]\n  書寫 --> 代理[CLI / API]\n```\n",
+  },
+];
+
+export function resolveDbPath(): string {
+  if (process.env.MYNOTE_DB) return process.env.MYNOTE_DB;
+  if (process.platform === "win32") return path.join(process.env.APPDATA || homedir(), "MyNote", "mynote.sqlite");
+  if (process.platform === "darwin") {
+    return path.join(homedir(), "Library", "Application Support", "MyNote", "mynote.sqlite");
+  }
+  const base = process.env.XDG_DATA_HOME || path.join(homedir(), ".local", "share");
+  return path.join(base, "mynote", "mynote.sqlite");
+}
+
+function excerpt(body: string): string {
+  const withoutFences = body.replace(/```[\s\S]*?```/g, " ");
+  const flat = withoutFences.replace(/^#{1,6}\s+/gm, "").replace(/\s+/g, " ").trim();
+  return flat.length > 140 ? `${flat.slice(0, 140)}…` : flat;
+}
+
+function likePattern(query: string): string {
+  return `%${query.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
+}
+
+export class NoteStore {
+  private transactionDepth = 0;
+  private db: DatabaseSync;
+
+  constructor(db: DatabaseSync) {
+    this.db = db;
+  }
+
+  static open(file = resolveDbPath(), options: { seed?: boolean } = {}): NoteStore {
+    if (file !== ":memory:") mkdirSync(path.dirname(file), { recursive: true });
+    const db = new DatabaseSync(file);
+    db.exec(`
+      PRAGMA foreign_keys = ON;
+      CREATE TABLE IF NOT EXISTS notes (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL,
+        column_key TEXT NOT NULL,
+        paper TEXT NOT NULL,
+        pinned INTEGER NOT NULL DEFAULT 0,
+        archived INTEGER NOT NULL DEFAULT 0,
+        pos_x REAL,
+        pos_y REAL,
+        width REAL,
+        height REAL,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS tags (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL UNIQUE
+      );
+      CREATE TABLE IF NOT EXISTS note_tags (
+        note_id TEXT NOT NULL,
+        tag_id TEXT NOT NULL,
+        PRIMARY KEY (note_id, tag_id),
+        FOREIGN KEY (note_id) REFERENCES notes(id) ON DELETE CASCADE,
+        FOREIGN KEY (tag_id) REFERENCES tags(id) ON DELETE CASCADE
+      );
+      CREATE TABLE IF NOT EXISTS note_links (
+        id TEXT PRIMARY KEY,
+        from_id TEXT NOT NULL,
+        to_id TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        UNIQUE (from_id, to_id, kind),
+        FOREIGN KEY (from_id) REFERENCES notes(id) ON DELETE CASCADE,
+        FOREIGN KEY (to_id) REFERENCES notes(id) ON DELETE CASCADE
+      );
+      CREATE TABLE IF NOT EXISTS settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      );
+    `);
+    const store = new NoteStore(db);
+    if (options.seed !== false && store.count() === 0) store.seed();
+    return store;
+  }
+
+  close(): void {
+    this.db.close();
+  }
+
+  count(): number {
+    const row = this.db.prepare("SELECT COUNT(*) AS n FROM notes").get() as { n: number };
+    return Number(row.n);
+  }
+
+  getSetting(key: string): string | null {
+    const row = this.db.prepare("SELECT value FROM settings WHERE key = ?").get(key) as { value: string } | undefined;
+    return row?.value ?? null;
+  }
+
+  setSetting(key: string, value: string): void {
+    this.db.prepare(`
+      INSERT INTO settings (key, value) VALUES (?, ?)
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value
+    `).run(key, value);
+  }
+
+  list(query: { q?: string; tag?: string; archived?: boolean } = {}): NoteSummary[] {
+    const q = query.q?.trim() ?? "";
+    const tag = query.tag?.trim() ?? "";
+    const rows = this.db.prepare(`
+      SELECT DISTINCT n.*
+      FROM notes n
+      LEFT JOIN note_tags nt ON nt.note_id = n.id
+      LEFT JOIN tags t ON t.id = nt.tag_id
+      WHERE (? = 1 OR n.archived = 0)
+        AND (? = '' OR n.title LIKE ? ESCAPE '\\' OR n.body LIKE ? ESCAPE '\\')
+        AND (? = '' OR t.name = ?)
+      ORDER BY n.pinned DESC, n.updated_at DESC
+    `).all(query.archived ? 1 : 0, q, likePattern(q), likePattern(q), tag, tag) as unknown as NoteRow[];
+    return rows.map((row) => this.summarize(row));
+  }
+
+  board(): Record<ColumnKey, NoteSummary[]> {
+    const grouped: Record<ColumnKey, NoteSummary[]> = { inbox: [], now: [], later: [], done: [] };
+    const rows = this.db.prepare(`
+      SELECT * FROM notes WHERE archived = 0
+      ORDER BY sort_order ASC, updated_at DESC
+    `).all() as unknown as NoteRow[];
+    for (const row of rows) {
+      const summary = this.summarize(row);
+      grouped[summary.columnKey].push(summary);
+    }
+    return grouped;
+  }
+
+  get(id: string): NoteDetail {
+    const row = this.row(id);
+    return { ...this.summarize(row), body: row.body, links: this.linksFrom(id), backlinks: this.linksTo(id) };
+  }
+
+  create(input: {
+    id?: string;
+    title?: string;
+    body?: string;
+    columnKey?: ColumnKey;
+    paper?: PaperKey;
+    tags?: string[];
+    pinned?: boolean;
+    posX?: number | null;
+    posY?: number | null;
+  }): NoteDetail {
+    const now = new Date().toISOString();
+    const id = cleanId(input.id) ?? randomUUID();
+    if (this.db.prepare("SELECT id FROM notes WHERE id = ?").get(id)) {
+      throw new StoreError(409, "這個識別碼已經有筆記");
+    }
+    const title = (input.title ?? "").trim() || "未命名";
+    const body = input.body ?? "";
+    const columnKey = input.columnKey ?? "inbox";
+    const paper = input.paper ?? "cream";
+    if (!isColumn(columnKey) || !isPaper(paper)) throw new StoreError(400, "欄位或紙色不正確");
+    const sort = this.nextSort(columnKey);
+    this.transaction(() => {
+      this.db.prepare(`
+        INSERT INTO notes (
+          id, title, body, column_key, paper, pinned, archived,
+          pos_x, pos_y, width, height, sort_order, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, NULL, NULL, ?, ?, ?)
+      `).run(
+        id,
+        title,
+        body,
+        columnKey,
+        paper,
+        input.pinned ? 1 : 0,
+        input.posX ?? null,
+        input.posY ?? null,
+        sort,
+        now,
+        now,
+      );
+      this.replaceTags(id, input.tags ?? []);
+      this.syncWikilinks(id, body, now);
+    });
+    return this.get(id);
+  }
+
+  update(id: string, patch: NotePatch): NoteDetail {
+    const current = this.row(id);
+    if (patch.expectedUpdatedAt && patch.expectedUpdatedAt !== current.updated_at) {
+      throw new StoreError(409, "這則筆記剛剛被改過。請重新載入。");
+    }
+    const now = new Date().toISOString();
+    const title = patch.title === undefined ? current.title : patch.title.trim() || "未命名";
+    const body = patch.body === undefined ? current.body : patch.body;
+    const columnKey = patch.columnKey ?? (current.column_key as ColumnKey);
+    const paper = patch.paper ?? (current.paper as PaperKey);
+    if (!isColumn(columnKey) || !isPaper(paper)) throw new StoreError(400, "欄位或紙色不正確");
+    const sortOrder = patch.sortOrder ?? (patch.columnKey && patch.columnKey !== current.column_key
+      ? this.nextSort(columnKey)
+      : current.sort_order);
+    this.transaction(() => {
+      this.db.prepare(`
+        UPDATE notes SET
+          title = ?, body = ?, column_key = ?, paper = ?, pinned = ?, archived = ?,
+          pos_x = ?, pos_y = ?, width = ?, height = ?, sort_order = ?, updated_at = ?
+        WHERE id = ?
+      `).run(
+        title,
+        body,
+        columnKey,
+        paper,
+        patch.pinned === undefined ? current.pinned : patch.pinned ? 1 : 0,
+        patch.archived === undefined ? current.archived : patch.archived ? 1 : 0,
+        patch.posX === undefined ? current.pos_x : patch.posX,
+        patch.posY === undefined ? current.pos_y : patch.posY,
+        patch.width === undefined ? current.width : patch.width,
+        patch.height === undefined ? current.height : patch.height,
+        sortOrder,
+        now,
+        id,
+      );
+      if (patch.body !== undefined) this.syncWikilinks(id, body, now);
+    });
+    return this.get(id);
+  }
+
+  remove(id: string): void {
+    this.row(id);
+    this.db.prepare("DELETE FROM notes WHERE id = ?").run(id);
+    this.db.prepare(`
+      DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM note_tags)
+    `).run();
+  }
+
+  addTag(id: string, name: string): NoteDetail {
+    this.row(id);
+    const tag = name.trim();
+    if (!tag) throw new StoreError(400, "標籤是空的");
+    this.transaction(() => this.attachTag(id, tag));
+    return this.get(id);
+  }
+
+  removeTag(id: string, name: string): NoteDetail {
+    this.row(id);
+    this.db.prepare(`
+      DELETE FROM note_tags WHERE note_id = ? AND tag_id IN (SELECT id FROM tags WHERE name = ?)
+    `).run(id, name);
+    this.db.prepare("DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM note_tags)").run();
+    return this.get(id);
+  }
+
+  addLink(fromId: string, toId: string, kind: string): NoteDetail {
+    if (!isManualLinkKind(kind)) throw new StoreError(400, "連結類型只能是 related 或 references");
+    if (fromId === toId) throw new StoreError(400, "筆記不能連結自己");
+    this.row(fromId);
+    this.row(toId);
+    this.db.prepare(`
+      INSERT OR IGNORE INTO note_links (id, from_id, to_id, kind, created_at)
+      VALUES (?, ?, ?, ?, ?)
+    `).run(randomUUID(), fromId, toId, kind, new Date().toISOString());
+    return this.get(fromId);
+  }
+
+  removeLink(linkId: string): void {
+    const result = this.db.prepare("DELETE FROM note_links WHERE id = ?").run(linkId);
+    if (Number(result.changes) === 0) throw new StoreError(404, "找不到這條連結");
+  }
+
+  exportAll(): ExportedFile[] {
+    return this.list({ archived: true }).map((summary) => {
+      const note = this.get(summary.id);
+      return {
+        filename: exportFilename(note.title, note.id),
+        content: serializeNoteFile(this.toFile(note)),
+      };
+    });
+  }
+
+  importTexts(texts: string[], options?: { expectedById?: Record<string, string> }): { ids: string[]; warnings: string[] } {
+    const warnings: string[] = [];
+    const ids: string[] = [];
+    const parsed: ReturnType<typeof parseNoteFile>[] = [];
+    this.transaction(() => {
+      for (const text of texts) {
+        const file = parseNoteFile(text);
+        parsed.push(file);
+        ids.push(this.upsertFile(file, expectedStamp(file.id, options?.expectedById)));
+      }
+      for (const file of parsed) {
+        const fromId = cleanId(file.id);
+        if (!fromId) continue;
+        for (const link of file.links) {
+          const target = this.db.prepare("SELECT id FROM notes WHERE id = ?").get(link.to);
+          if (!target) {
+            warnings.push(`略過尚未存在的連結 ${link.to}`);
+            continue;
+          }
+          this.db.prepare(`
+            INSERT OR IGNORE INTO note_links (id, from_id, to_id, kind, created_at)
+            VALUES (?, ?, ?, ?, ?)
+          `).run(randomUUID(), fromId, link.to, link.kind, new Date().toISOString());
+        }
+      }
+      for (const id of ids) {
+        const row = this.row(id);
+        this.syncWikilinks(id, row.body, new Date().toISOString());
+      }
+    });
+    return { ids, warnings };
+  }
+
+  private upsertFile(file: NoteFile, expectedUpdatedAt?: string): string {
+    const existingId = cleanId(file.id);
+    const found = existingId
+      ? this.db.prepare("SELECT id FROM notes WHERE id = ?").get(existingId) as { id: string } | undefined
+      : undefined;
+    if (found) {
+      this.update(found.id, {
+        title: file.title,
+        body: file.body,
+        columnKey: file.columnKey,
+        paper: file.paper,
+        pinned: file.pinned,
+        expectedUpdatedAt,
+      });
+      this.replaceTags(found.id, file.tags);
+      return found.id;
+    }
+    const created = this.create({
+      id: existingId,
+      title: file.title,
+      body: file.body,
+      columnKey: file.columnKey,
+      paper: file.paper,
+      tags: file.tags,
+      pinned: file.pinned,
+    });
+    return created.id;
+  }
+
+  private toFile(note: NoteDetail): NoteFile {
+    return {
+      id: note.id,
+      title: note.title,
+      body: note.body,
+      columnKey: note.columnKey,
+      paper: note.paper,
+      tags: note.tags,
+      pinned: note.pinned,
+      links: note.links.flatMap((link) => (
+        link.kind === "wikilink" ? [] : [{ to: link.toId, kind: link.kind }]
+      )),
+    };
+  }
+
+  private seed(): void {
+    for (const note of SEED) {
+      this.create({
+        id: note.id,
+        title: note.title,
+        body: note.body,
+        columnKey: note.column,
+        paper: note.paper,
+        tags: note.tags,
+        pinned: "pinned" in note ? note.pinned : false,
+        posX: note.posX,
+        posY: note.posY,
+      });
+    }
+  }
+
+  private summarize(row: NoteRow): NoteSummary {
+    return {
+      id: row.id,
+      title: row.title,
+      excerpt: excerpt(row.body),
+      columnKey: isColumn(row.column_key) ? row.column_key : "inbox",
+      paper: isPaper(row.paper) ? row.paper : "cream",
+      pinned: Boolean(row.pinned),
+      archived: Boolean(row.archived),
+      posX: row.pos_x,
+      posY: row.pos_y,
+      width: row.width,
+      height: row.height,
+      sortOrder: row.sort_order,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+      tags: this.tagsOf(row.id),
+    };
+  }
+
+  private row(id: string): NoteRow {
+    const row = this.db.prepare("SELECT * FROM notes WHERE id = ?").get(id) as NoteRow | undefined;
+    if (!row) throw new StoreError(404, "找不到這則筆記");
+    return row;
+  }
+
+  private tagsOf(id: string): string[] {
+    const rows = this.db.prepare(`
+      SELECT t.name AS name FROM tags t
+      JOIN note_tags nt ON nt.tag_id = t.id
+      WHERE nt.note_id = ?
+      ORDER BY t.name
+    `).all(id) as { name: string }[];
+    return rows.map((row) => row.name);
+  }
+
+  private linksFrom(id: string): NoteLinkView[] {
+    const rows = this.db.prepare(`
+      SELECT l.id, l.from_id, l.to_id, l.kind, n.title AS title
+      FROM note_links l JOIN notes n ON n.id = l.to_id
+      WHERE l.from_id = ?
+      ORDER BY l.kind, n.title
+    `).all(id) as { id: string; from_id: string; to_id: string; kind: LinkKind; title: string }[];
+    return rows.map((row) => ({
+      id: row.id,
+      fromId: row.from_id,
+      toId: row.to_id,
+      kind: row.kind,
+      otherTitle: row.title,
+    }));
+  }
+
+  private linksTo(id: string): NoteLinkView[] {
+    const rows = this.db.prepare(`
+      SELECT l.id, l.from_id, l.to_id, l.kind, n.title AS title
+      FROM note_links l JOIN notes n ON n.id = l.from_id
+      WHERE l.to_id = ?
+      ORDER BY l.kind, n.title
+    `).all(id) as { id: string; from_id: string; to_id: string; kind: LinkKind; title: string }[];
+    return rows.map((row) => ({
+      id: row.id,
+      fromId: row.from_id,
+      toId: row.to_id,
+      kind: row.kind,
+      otherTitle: row.title,
+    }));
+  }
+
+  private replaceTags(noteId: string, names: string[]): void {
+    this.db.prepare("DELETE FROM note_tags WHERE note_id = ?").run(noteId);
+    for (const name of names) {
+      const trimmed = name.trim();
+      if (trimmed) this.attachTag(noteId, trimmed);
+    }
+    this.db.prepare("DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM note_tags)").run();
+  }
+
+  private attachTag(noteId: string, name: string): void {
+    const found = this.db.prepare("SELECT id FROM tags WHERE name = ?").get(name) as { id: string } | undefined;
+    const tagId = found?.id ?? randomUUID();
+    if (!found) this.db.prepare("INSERT INTO tags (id, name) VALUES (?, ?)").run(tagId, name);
+    this.db.prepare("INSERT OR IGNORE INTO note_tags (note_id, tag_id) VALUES (?, ?)").run(noteId, tagId);
+  }
+
+  private syncWikilinks(noteId: string, body: string, now: string): void {
+    this.db.prepare("DELETE FROM note_links WHERE from_id = ? AND kind = 'wikilink'").run(noteId);
+    for (const title of extractWikilinks(body)) {
+      const target = this.db.prepare(`
+        SELECT id FROM notes WHERE title = ? AND id != ? ORDER BY updated_at DESC LIMIT 1
+      `).get(title, noteId) as { id: string } | undefined;
+      if (!target) continue;
+      this.db.prepare(`
+        INSERT OR IGNORE INTO note_links (id, from_id, to_id, kind, created_at) VALUES (?, ?, ?, 'wikilink', ?)
+      `).run(randomUUID(), noteId, target.id, now);
+    }
+  }
+
+  private nextSort(column: ColumnKey): number {
+    const row = this.db.prepare("SELECT COALESCE(MAX(sort_order), 0) AS n FROM notes WHERE column_key = ?").get(column) as { n: number };
+    return Number(row.n) + 1;
+  }
+
+  private transaction(work: () => void): void {
+    const outer = this.transactionDepth === 0;
+    this.transactionDepth += 1;
+    if (outer) this.db.exec("BEGIN");
+    try {
+      work();
+      if (outer) this.db.exec("COMMIT");
+    } catch (error) {
+      if (outer) this.db.exec("ROLLBACK");
+      throw error;
+    } finally {
+      this.transactionDepth -= 1;
+    }
+  }
+}
+
+function expectedStamp(id: string | undefined, stamps: Record<string, string> | undefined): string | undefined {
+  if (!id || !stamps) return undefined;
+  return stamps[id] ?? stamps[cleanId(id) ?? ""];
+}
+
+function cleanId(id: string | undefined): string | undefined {
+  if (!id) return undefined;
+  return /^[A-Za-z0-9-]{8,80}$/.test(id) ? id : undefined;
+}
