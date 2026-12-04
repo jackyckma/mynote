@@ -16,6 +16,7 @@ export interface NoteSummary {
   createdAt: string;
   updatedAt: string;
   tags: string[];
+  snippet: string;
 }
 
 export interface NoteLink {

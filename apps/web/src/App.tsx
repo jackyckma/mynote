@@ -1,5 +1,5 @@
-import { COLUMNS, PAPERS, exportFilename, paperTilt, serializeNoteFile, setTaskDone, type ColumnKey, type PaperKey } from "@mynote/core";
-import { useCallback, useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { COLUMNS, PAPERS, expandSlashLine, exportFilename, filterCommands, paperTilt, serializeNoteFile, setTaskDone, type ColumnKey, type PaperKey } from "@mynote/core";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { api, downloadExport, downloadNoteFile, openSticky, type NoteDetail, type NoteSummary } from "./api";
 import { useDraftSaver } from "./draft";
 import { NoteBody } from "./rich";
@@ -48,6 +48,7 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
   const [archived, setArchived] = useState(false);
   const [error, setError] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [palette, setPalette] = useState(false);
   const [mode, setMode] = useState<EditorMode>(() => (localStorage.getItem("mynote-mode") as EditorMode) || "split");
   const [tick, setTick] = useState(0);
 
@@ -69,7 +70,10 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
       const meta = event.metaKey || event.ctrlKey;
       if (!meta) return;
       const key = event.key.toLowerCase();
-      if (key === "n") {
+      if (key === "k") {
+        event.preventDefault();
+        setPalette((open) => !open);
+      } else if (key === "n") {
         event.preventDefault();
         void createNote();
       } else if (event.shiftKey && key === "m") {
@@ -135,7 +139,7 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
                 <button className={note.id === active?.id ? "is-on" : ""} onClick={() => go(`#/write/${note.id}`)} data-paper={note.paper}>
                   <strong>{note.pinned ? "📌 " : ""}{note.title}</strong>
                   <em>{COLUMNS.find((column) => column.key === note.columnKey)?.label}</em>
-                  <span>{note.excerpt || "這張還是空白的。"}</span>
+                  <span>{(note.snippet || note.excerpt || "這張還是空白的。").replaceAll("«", "").replaceAll("»", "")}</span>
                 </button>
               </li>
             ))}
@@ -159,6 +163,18 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
         </main>
       </div>
       {settingsOpen ? <Settings onClose={() => setSettingsOpen(false)} /> : null}
+      {palette ? (
+        <CommandPalette
+          commands={[
+            { title: "新的一張", run: () => void createNote() },
+            { title: "書寫", run: () => go(writeId ? `#/write/${writeId}` : "#/write") },
+            { title: "看板", run: () => go("#/kanban") },
+            { title: "桌面", run: () => go("#/desk") },
+            { title: "匯出", run: () => void downloadExport().catch((reason: Error) => setError(reason.message)) },
+          ]}
+          onClose={() => setPalette(false)}
+        />
+      ) : null}
     </div>
   );
 }
@@ -211,6 +227,30 @@ function WritePane({
     draft.edit(partial);
   }
 
+  const sourceRef = useRef<HTMLTextAreaElement>(null);
+  const caret = useRef<number | null>(null);
+  useEffect(() => {
+    const area = sourceRef.current;
+    if (!area || caret.current === null) return;
+    const place = caret.current;
+    caret.current = null;
+    area.selectionStart = place;
+    area.selectionEnd = place;
+  }, [note?.body]);
+
+  function onSourceKeyDown(event: ReactKeyboardEvent<HTMLTextAreaElement>): void {
+    if (event.key !== "Tab") return;
+    const area = event.currentTarget;
+    const lineStart = area.value.lastIndexOf("\n", area.selectionStart - 1) + 1;
+    const lineEndIndex = area.value.indexOf("\n", area.selectionStart);
+    const lineEnd = lineEndIndex === -1 ? area.value.length : lineEndIndex;
+    const expanded = expandSlashLine(area.value.slice(lineStart, lineEnd));
+    if (expanded === null) return;
+    event.preventDefault();
+    caret.current = lineStart + expanded.length;
+    edit({ body: area.value.slice(0, lineStart) + expanded + area.value.slice(lineEnd) });
+  }
+
   if (!note && draft.error) return <p className="loading">{draft.error}</p>;
   if (!note) return <p className="loading">正在把紙攤開…</p>;
 
@@ -234,10 +274,12 @@ function WritePane({
         <div className={`editor-grid is-${mode}`}>
           {showSource ? (
             <textarea
+              ref={sourceRef}
               className="source"
               aria-label="Markdown 來源"
               value={note.body}
               onChange={(event) => edit({ body: event.target.value })}
+              onKeyDown={onSourceKeyDown}
               spellCheck={false}
             />
           ) : null}
@@ -459,6 +501,50 @@ function StickyNote({ id }: { id: string }) {
         <button onClick={() => setEditing((value) => !value)}>{editing ? "看預覽" : "改來源"}</button>
       </footer>
     </article>
+  );
+}
+
+function CommandPalette({ commands, onClose }: { commands: { title: string; run: () => void }[]; onClose: () => void }) {
+  const [query, setQuery] = useState("");
+  const [index, setIndex] = useState(0);
+  const shown = filterCommands(commands, query);
+  useEffect(() => setIndex(0), [query]);
+  return (
+    <div className="modal-back" onClick={onClose}>
+      <div
+        className="modal palette"
+        role="dialog"
+        aria-label="命令面板"
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") onClose();
+          if (event.key === "ArrowDown") {
+            event.preventDefault();
+            setIndex((value) => Math.min(shown.length - 1, value + 1));
+          }
+          if (event.key === "ArrowUp") {
+            event.preventDefault();
+            setIndex((value) => Math.max(0, value - 1));
+          }
+          if (event.key === "Enter" && shown[index]) {
+            event.preventDefault();
+            shown[index].run();
+            onClose();
+          }
+        }}
+      >
+        <input autoFocus aria-label="找命令" value={query} placeholder="找一個動作" onChange={(event) => setQuery(event.target.value)} />
+        <ul className="palette-list">
+          {shown.map((command, item) => (
+            <li key={command.title}>
+              <button type="button" className={item === index ? "is-on" : ""} onMouseEnter={() => setIndex(item)} onClick={() => { command.run(); onClose(); }}>
+                {command.title}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
   );
 }
 

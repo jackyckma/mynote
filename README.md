@@ -10,7 +10,8 @@
 
 ## 現在能做的事
 
-- Markdown 來源、預覽、並排。預覽會畫 Mermaid，待辦可以勾。
+- Markdown 來源、預覽、並排。預覽會畫 Mermaid，待辦可以勾。在來源行首打 `/task`、`/quote` 或 `/mermaid` 後按 Tab 會展開。
+- `Ctrl+K` 或 `Cmd+K` 打開命令面板。搜尋三個字以上走全文索引。
 - 看板四欄：收件、現在、之後、完成。拖卡片換欄。
 - 桌面把筆記鋪成紙片；瀏覽器會彈出小窗，Windows 殼會開無邊框置頂視窗。
 - SQLite 裡有標籤，以及筆記之間的連結。內文的 `[[標題]]` 會連到同名筆記。
@@ -55,6 +56,7 @@ npm run mynote -- note update <id> --body-file ./note.md
 npm run mynote -- export --out ./export
 npm run mynote -- settings set agentCommand --value '你的指令 {{file}}'
 npm run mynote -- agent edit <id>
+npm run mynote -- mcp
 ```
 
 `{{file}}` 是暫存的 Markdown，環境變數 `MYNOTE_FILE` 指到同一個檔。程序結束代碼為 0 才會寫回。HTTP 路徑見 [docs/api.md](docs/api.md)。
