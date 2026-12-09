@@ -6,6 +6,8 @@
 
 E-02 已用合併提交進 `main`（PR #2，分支已刪）。E-04「可編輯的文章 metadata」已核准，T-0401 到 T-0405 是 ready。E-05「Orbita 作為資料來源」是 proposed，決定 D-002 已選方向 B，但 Orbita API 還沒好，不要拆任務。E-03 仍是 proposed。
 
+這輪文件提交：`3fc8fb19b51e43080c7ac2abb056efb54c6ce061`，`docs(autopilot): E-04 article metadata (approved) + E-05 Orbita source (proposed)`。驗證：`./scripts/agent-verify.sh` 在這份文件變更前已通過（只改文件）。
+
 ## Do next
 
 1. Maker 從 T-0401 開始做。不要重做 E-02，不要開始 E-05，不要核准 E-03。
