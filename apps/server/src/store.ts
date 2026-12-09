@@ -4,17 +4,22 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import {
+  deriveSource,
   exportFilename,
   extractWikilinks,
   isColumn,
+  isKind,
   isManualLinkKind,
   isPaper,
+  isReadStatus,
   parseNoteFile,
   serializeNoteFile,
   type ColumnKey,
   type LinkKind,
   type NoteFile,
+  type NoteKind,
   type PaperKey,
+  type ReadStatus,
 } from "@mynote/core";
 
 export class StoreError extends Error {
@@ -49,6 +54,13 @@ export interface NoteSummary {
   sortOrder: number;
   createdAt: string;
   updatedAt: string;
+  kind: NoteKind;
+  url: string | null;
+  source: string | null;
+  author: string | null;
+  publishedOn: string | null;
+  savedOn: string;
+  readStatus: ReadStatus;
   tags: string[];
   snippet: string;
 }
@@ -72,6 +84,13 @@ export interface NotePatch {
   height?: number | null;
   sortOrder?: number;
   expectedUpdatedAt?: string;
+  kind?: NoteKind;
+  url?: string | null;
+  source?: string | null;
+  author?: string | null;
+  publishedOn?: string | null;
+  savedOn?: string | null;
+  readStatus?: ReadStatus;
 }
 
 export interface ExportedFile {
@@ -94,6 +113,13 @@ interface NoteRow {
   sort_order: number;
   created_at: string;
   updated_at: string;
+  kind: string;
+  url: string | null;
+  source: string | null;
+  author: string | null;
+  published_on: string | null;
+  saved_on: string | null;
+  read_status: string;
 }
 
 const SEED = [
@@ -233,6 +259,7 @@ export class NoteStore {
       SELECT id, title, body FROM notes
       WHERE id NOT IN (SELECT note_id FROM notes_fts);
     `);
+    migrateNoteMetadataColumns(db);
     const store = new NoteStore(db);
     if (options.seed !== false && store.count() === 0) store.seed();
     return store;
@@ -316,6 +343,13 @@ export class NoteStore {
     pinned?: boolean;
     posX?: number | null;
     posY?: number | null;
+    kind?: NoteKind;
+    url?: string | null;
+    source?: string | null;
+    author?: string | null;
+    publishedOn?: string | null;
+    savedOn?: string | null;
+    readStatus?: ReadStatus;
   }): NoteDetail {
     const now = new Date().toISOString();
     const id = cleanId(input.id) ?? randomUUID();
@@ -327,13 +361,23 @@ export class NoteStore {
     const columnKey = input.columnKey ?? "inbox";
     const paper = input.paper ?? "cream";
     if (!isColumn(columnKey) || !isPaper(paper)) throw new StoreError(400, "欄位或紙色不正確");
+    const kind = input.kind ?? "note";
+    if (!isKind(kind)) throw new StoreError(400, "筆記類型不正確");
+    const readStatus = input.readStatus ?? "unread";
+    if (!isReadStatus(readStatus)) throw new StoreError(400, "閱讀狀態不正確");
+    const savedOn = resolveSavedOnForCreate(input.savedOn, now);
+    const url = nullableStoredText(input.url);
+    const author = nullableStoredText(input.author);
+    const publishedOn = resolveOptionalDate(input.publishedOn, "發佈日期");
+    const source = resolveSourceForCreate(input, url);
     const sort = this.nextSort(columnKey);
     this.transaction(() => {
       this.db.prepare(`
         INSERT INTO notes (
           id, title, body, column_key, paper, pinned, archived,
-          pos_x, pos_y, width, height, sort_order, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, NULL, NULL, ?, ?, ?)
+          pos_x, pos_y, width, height, sort_order, created_at, updated_at,
+          kind, url, source, author, published_on, saved_on, read_status
+        ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         id,
         title,
@@ -346,6 +390,13 @@ export class NoteStore {
         sort,
         now,
         now,
+        kind,
+        url,
+        source,
+        author,
+        publishedOn,
+        savedOn,
+        readStatus,
       );
       this.replaceTags(id, input.tags ?? []);
       this.syncWikilinks(id, body, now);
@@ -367,11 +418,23 @@ export class NoteStore {
     const sortOrder = patch.sortOrder ?? (patch.columnKey && patch.columnKey !== current.column_key
       ? this.nextSort(columnKey)
       : current.sort_order);
+    const kind = patch.kind === undefined ? (current.kind as NoteKind) : patch.kind;
+    if (!isKind(kind)) throw new StoreError(400, "筆記類型不正確");
+    const readStatus = patch.readStatus === undefined ? (current.read_status as ReadStatus) : patch.readStatus;
+    if (!isReadStatus(readStatus)) throw new StoreError(400, "閱讀狀態不正確");
+    const url = patch.url === undefined ? current.url : nullableStoredText(patch.url);
+    const author = patch.author === undefined ? current.author : nullableStoredText(patch.author);
+    const publishedOn = patch.publishedOn === undefined
+      ? current.published_on
+      : resolveOptionalDate(patch.publishedOn, "發佈日期");
+    const savedOn = resolveSavedOnForUpdate(patch.savedOn, current, savedOnFromCreatedAt(current.created_at));
+    const source = resolveSourceForUpdate(patch, current, url);
     this.transaction(() => {
       this.db.prepare(`
         UPDATE notes SET
           title = ?, body = ?, column_key = ?, paper = ?, pinned = ?, archived = ?,
-          pos_x = ?, pos_y = ?, width = ?, height = ?, sort_order = ?, updated_at = ?
+          pos_x = ?, pos_y = ?, width = ?, height = ?, sort_order = ?, updated_at = ?,
+          kind = ?, url = ?, source = ?, author = ?, published_on = ?, saved_on = ?, read_status = ?
         WHERE id = ?
       `).run(
         title,
@@ -386,6 +449,13 @@ export class NoteStore {
         patch.height === undefined ? current.height : patch.height,
         sortOrder,
         now,
+        kind,
+        url,
+        source,
+        author,
+        publishedOn,
+        savedOn,
+        readStatus,
         id,
       );
       if (patch.body !== undefined) this.syncWikilinks(id, body, now);
@@ -580,6 +650,13 @@ export class NoteStore {
       sortOrder: row.sort_order,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
+      kind: isKind(row.kind) ? row.kind : "note",
+      url: row.url,
+      source: row.source,
+      author: row.author,
+      publishedOn: row.published_on,
+      savedOn: row.saved_on ?? savedOnFromCreatedAt(row.created_at),
+      readStatus: isReadStatus(row.read_status) ? row.read_status : "unread",
       tags: this.tagsOf(row.id),
     };
   }
@@ -690,4 +767,91 @@ function expectedStamp(id: string | undefined, stamps: Record<string, string> | 
 function cleanId(id: string | undefined): string | undefined {
   if (!id) return undefined;
   return /^[A-Za-z0-9-]{8,80}$/.test(id) ? id : undefined;
+}
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+function savedOnFromCreatedAt(createdAt: string): string {
+  return createdAt.slice(0, 10);
+}
+
+function nullableStoredText(value: string | null | undefined): string | null {
+  if (value === undefined || value === null) return null;
+  const trimmed = value.trim();
+  return trimmed === "" ? null : trimmed;
+}
+
+function resolveOptionalDate(value: string | null | undefined, label: string): string | null {
+  if (value === undefined || value === null) return null;
+  const trimmed = value.trim();
+  if (trimmed === "") return null;
+  if (!DATE_ONLY.test(trimmed)) throw new StoreError(400, `${label}格式需為 YYYY-MM-DD`);
+  return trimmed;
+}
+
+function resolveSavedOnForCreate(savedOn: string | null | undefined, createdAtIso: string): string {
+  if (savedOn === undefined || savedOn === null) return savedOnFromCreatedAt(createdAtIso);
+  const trimmed = savedOn.trim();
+  if (trimmed === "") return savedOnFromCreatedAt(createdAtIso);
+  if (!DATE_ONLY.test(trimmed)) throw new StoreError(400, "收藏日期格式需為 YYYY-MM-DD");
+  return trimmed;
+}
+
+function resolveSavedOnForUpdate(
+  savedOn: string | null | undefined,
+  current: NoteRow,
+  createdSavedOn: string,
+): string {
+  if (savedOn === undefined) return current.saved_on ?? createdSavedOn;
+  if (savedOn === null) return createdSavedOn;
+  const trimmed = savedOn.trim();
+  if (trimmed === "") return createdSavedOn;
+  if (!DATE_ONLY.test(trimmed)) throw new StoreError(400, "收藏日期格式需為 YYYY-MM-DD");
+  return trimmed;
+}
+
+function resolveSourceForCreate(
+  input: { source?: string | null; url?: string | null },
+  url: string | null,
+): string | null {
+  if (input.source !== undefined) return nullableStoredText(input.source);
+  if (!url) return null;
+  const derived = deriveSource(url);
+  return derived === "" ? null : derived;
+}
+
+function resolveSourceForUpdate(
+  patch: NotePatch,
+  current: NoteRow,
+  url: string | null,
+): string | null {
+  if (patch.source !== undefined) return nullableStoredText(patch.source);
+  if (!url || current.source) return current.source;
+  const derived = deriveSource(url);
+  return derived === "" ? null : derived;
+}
+
+function tryAlterColumn(db: DatabaseSync, sql: string): void {
+  try {
+    db.exec(sql);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (!/duplicate column/i.test(message)) throw error;
+  }
+}
+
+function migrateNoteMetadataColumns(db: DatabaseSync): void {
+  tryAlterColumn(db, "ALTER TABLE notes ADD COLUMN kind TEXT NOT NULL DEFAULT 'note'");
+  tryAlterColumn(db, "ALTER TABLE notes ADD COLUMN url TEXT");
+  tryAlterColumn(db, "ALTER TABLE notes ADD COLUMN source TEXT");
+  tryAlterColumn(db, "ALTER TABLE notes ADD COLUMN author TEXT");
+  tryAlterColumn(db, "ALTER TABLE notes ADD COLUMN published_on TEXT");
+  tryAlterColumn(db, "ALTER TABLE notes ADD COLUMN saved_on TEXT");
+  tryAlterColumn(db, "ALTER TABLE notes ADD COLUMN read_status TEXT NOT NULL DEFAULT 'unread'");
+  db.exec(`
+    UPDATE notes SET kind = 'note' WHERE kind IS NULL OR trim(kind) = '';
+    UPDATE notes SET read_status = 'unread' WHERE read_status IS NULL OR trim(read_status) = '';
+    UPDATE notes SET saved_on = substr(created_at, 1, 10)
+    WHERE saved_on IS NULL OR trim(saved_on) = '';
+  `);
 }

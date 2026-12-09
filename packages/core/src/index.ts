@@ -25,6 +25,28 @@ export function isPaper(value: string): value is PaperKey {
   return PAPERS.some((paper) => paper.key === value);
 }
 
+export type NoteKind = "note" | "article";
+export type ReadStatus = "unread" | "reading" | "done";
+
+export function isKind(value: string): value is NoteKind {
+  return value === "note" || value === "article";
+}
+
+export function isReadStatus(value: string): value is ReadStatus {
+  return value === "unread" || value === "reading" || value === "done";
+}
+
+/** Hostname from a URL, without a leading `www.` segment; empty if missing or invalid. */
+export function deriveSource(url: string): string {
+  const trimmed = url.trim();
+  if (!trimmed) return "";
+  try {
+    return new URL(trimmed).hostname.replace(/^www\./i, "");
+  } catch {
+    return "";
+  }
+}
+
 export interface NoteDraft {
   id: string;
   title: string;
