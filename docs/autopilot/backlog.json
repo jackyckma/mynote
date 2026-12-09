@@ -86,6 +86,99 @@
       "status": "done",
       "retries": 0,
       "feedback": []
+    },
+    {
+      "id": "T-0401",
+      "lane": "server",
+      "phase": "metadata",
+      "title": "筆記 metadata 的欄位與儲存",
+      "description": "在 packages/core 新增 NoteKind（note | article）、ReadStatus（unread | reading | done）、isKind、isReadStatus，以及 deriveSource(url)：合法 URL 回傳 hostname 並去掉開頭的 www.，空字串或無法解析時回傳空字串。從 packages/core/src/index.ts 匯出。測試放在 packages/core/test/metadata.test.ts，至少覆蓋 example.com、www.example.com、blog.example.com 與非法 URL。在 apps/server/src/store.ts 的 notes 表加上 kind、url、source、author、published_on、saved_on、read_status。既有資料庫用 ALTER TABLE ADD COLUMN，重複欄位要忽略，讓 open() 可重入。既有列：kind 預設 note、read_status 預設 unread、saved_on 補成 created_at 的 UTC 日期（YYYY-MM-DD）。空的 url、source、author、published_on 存 NULL。create 與 update 接受這些欄位；非法 kind、read_status 或不是 YYYY-MM-DD 的日期回 StoreError 400。saved_on 省略時用建立日；更新時送空字串則回到該筆的建立日。source 省略且 url 有值、而目前 source 為空時，用 deriveSource(url)；有送 source 就照送的存，不要覆蓋使用者改過的網站名。NoteSummary 與 NoteDetail 帶上這些欄位，既有欄位不變。不要改 notes_fts，不要加 npm 依賴，不要換 node:sqlite。測試放在 apps/server/test/metadata-store.test.ts：不帶 metadata 建立的筆記是 note、unread，saved_on 等於建立日；url 為 https://www.example.com/a 且 source 空白時 source 為 example.com；之後把 source 改成自訂名稱必須留住。做完跑 ./scripts/agent-verify.sh。",
+      "acceptance": [
+        "node --experimental-strip-types --test packages/core/test/metadata.test.ts",
+        "node --experimental-strip-types --test apps/server/test/metadata-store.test.ts",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [],
+      "flag": null,
+      "status": "ready",
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0402",
+      "lane": "server",
+      "phase": "metadata",
+      "title": "metadata 的篩選、排序與 PATCH",
+      "description": "GET /api/notes 在既有 q、tag、archived 之外接受 kind、read_status、source、sort。kind、read_status、source 為精確比對，空的就不篩。sort 只能是 saved_on 或 published_on，該日期新的在前、NULL 在最後，其後仍依 pinned、updated_at。沒有 sort 時維持現在的順序（pinned DESC, updated_at DESC）。未知的 kind、read_status 或 sort 回 400。PATCH /api/notes/:id 接受 kind、url、source、author、published_on、saved_on、read_status，規則與 T-0401 的 store 相同；沒送到的欄位保持原值。POST 建立若本體帶了這些欄位也要寫入。同一輪更新 docs/api.md。測試放在 apps/server/test/metadata-api.test.ts：建立 note 與 article 各一則，GET ?kind=article&read_status=unread&source=example.com 只命中那篇；PATCH 改 read_status 為 done 後，同一篩選不再命中；非法 kind 回 400。不要加 npm 依賴。做完跑 ./scripts/agent-verify.sh。",
+      "acceptance": [
+        "node --experimental-strip-types --test apps/server/test/metadata-api.test.ts",
+        "grep -q 'read_status' docs/api.md",
+        "grep -q 'published_on' docs/api.md",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": ["T-0401"],
+      "flag": null,
+      "status": "ready",
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0403",
+      "lane": "editor",
+      "phase": "metadata",
+      "title": "編輯器上方的 metadata 面板",
+      "description": "在 apps/web 書寫區、編輯器格子上方放一個可收合的 metadata 面板。用原生 <details>，不要加 open，預設收合。面板裡可改 kind、url、source、author、published_on、saved_on、read_status。published_on 與 saved_on 必須是 <input type=\"date\">。kind 與 read_status 用 <select>，選項就是 note | article 與 unread | reading | done。修改走既有的草稿儲存與 PATCH，不要另開一條會蓋過 expectedUpdatedAt 的寫入。apps/web/src/api.ts 的 NoteSummary 與 NotePatch 要有這些欄位，鍵名用 kind、url、source、author、published_on、saved_on、read_status，不要改成駝峰。樣式只加在現有壓花紙上，沿用既有墨色與紙色，不要換字體、不要加漸層、不要重排整頁。面板根節點加 data-metadata-panel。日期 input 的 name 分別是 published_on 與 saved_on。不要加 npm 依賴。做完跑 ./scripts/agent-verify.sh。",
+      "acceptance": [
+        "grep -q 'data-metadata-panel' apps/web/src/App.tsx",
+        "grep -q 'name=\"published_on\"' apps/web/src/App.tsx",
+        "grep -q 'name=\"saved_on\"' apps/web/src/App.tsx",
+        "grep -q 'type=\"date\"' apps/web/src/App.tsx",
+        "grep -q '<details' apps/web/src/App.tsx",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": ["T-0402"],
+      "flag": null,
+      "status": "ready",
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0404",
+      "lane": "editor",
+      "phase": "metadata",
+      "title": "側欄依 metadata 篩選與排序",
+      "description": "側欄在現有搜尋與標籤之外，加上 kind、read_status、source 篩選，以及 saved_on / published_on 排序。篩選與排序都交給 GET /api/notes，不要在瀏覽器把整份清單自己濾一遍。apps/web/src/api.ts 的 notes() 要送出 kind、read_status、source、sort。標籤篩選維持原本的 tag。source 用 <select>：永遠有「全部」，選項是目前已知的 source，選中某個 source 後那個選項不能因為結果變少而消失。控制項加上 data-filter=\"kind\"、data-filter=\"read_status\"、data-filter=\"source\"，排序加上 data-sort=\"saved_on\" 與 data-sort=\"published_on\"。沿用側欄現有的紙色按鈕，不要重做版面。不要加 npm 依賴。做完跑 ./scripts/agent-verify.sh。",
+      "acceptance": [
+        "grep -q 'data-filter=\"kind\"' apps/web/src/App.tsx",
+        "grep -q 'data-filter=\"read_status\"' apps/web/src/App.tsx",
+        "grep -q 'data-filter=\"source\"' apps/web/src/App.tsx",
+        "grep -q 'data-sort=\"saved_on\"' apps/web/src/App.tsx",
+        "grep -q 'data-sort=\"published_on\"' apps/web/src/App.tsx",
+        "grep -q 'read_status' apps/web/src/api.ts",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": ["T-0403"],
+      "flag": null,
+      "status": "ready",
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0405",
+      "lane": "server",
+      "phase": "metadata",
+      "title": "metadata 進出 Markdown front matter",
+      "description": "parseNoteFile 與 serializeNoteFile 讀寫 kind、url、source、author、published_on、saved_on、read_status。鍵名必須正好是這七個，不要改名，也不要改既有的 id、title、column、paper、tags、pinned、links。空的 url、source、author、published_on 不寫進檔。kind、read_status、saved_on 有值就寫。缺欄位時 parse 不填預設以外的值：缺 kind 視為 note，缺 read_status 視為 unread，缺 saved_on 留空由 store 匯入時補建立日。NoteStore 的匯出與匯入要帶上這些欄位，匯入既有筆記時不要清掉 metadata。測試放在 packages/core/test/metadata-file.test.ts：設好全部欄位後 serialize 再 parse，鍵值相同，且檔案裡看得到 published_on: 這類鍵名。再加 apps/server/test/metadata-import.test.ts：匯出後在空資料庫匯入，kind、url、source、author、published_on、saved_on、read_status 都回來。既有的 front matter 測試仍要過。不要加 npm 依賴。做完跑 ./scripts/agent-verify.sh。",
+      "acceptance": [
+        "node --experimental-strip-types --test packages/core/test/metadata-file.test.ts",
+        "node --experimental-strip-types --test apps/server/test/metadata-import.test.ts",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": ["T-0404"],
+      "flag": null,
+      "status": "ready",
+      "retries": 0,
+      "feedback": []
     }
   ]
 }
