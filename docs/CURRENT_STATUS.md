@@ -22,12 +22,13 @@ MyNote 已有可運作的網頁、SQLite、CLI / API、stdio MCP，以及 Tauri 
 - 這台 Cloud Agent 沒有 Windows 桌面，尚未產出安裝檔。E-03 仍是 proposed。
 - 尚未部署。部署方式見 project-guidelines 的 Coolify；D-001 仍開著，不要自己猜專案識別碼。
 - 搜尋三個字以上走 FTS5 trigram，較短的詞仍用包含比對。書寫區 Tab 展開 `/mermaid`、`/task`、`/quote`。Ctrl 或 Cmd 加 K 打開命令面板。`mynote mcp` 可列出、讀取、建立、更新筆記。
-- 文章 metadata（E-04）已核准、任務是 ready，程式還沒做。E-05（Orbita 當資料來源）只是 proposed，見 D-002，不要拆任務。
+- 文章 metadata：T-0401（欄位與儲存）已完成。T-0402 起是 ready。畫面上還沒有作者和網址。E-05 仍是 proposed，見 D-002，不要拆任務。
+- 2026-12 的使用體驗稽核在 [ux-audit-2026-12.md](ux-audit-2026-12.md)。那一輪只寫文件，沒有改畫面。
 - 對外聽候若沒設 `MYNOTE_TOKEN`，伺服器只會警告，不會自己拒絕。本機預設綁 127.0.0.1。
 
 ## Next steps
 
 1. 在 Cursor Automations 建立 Maker 與 Checker，指令用 `docs/autopilot/automations.md`，儲存庫選 `jackyckma/mynote`。
-2. E-02 已合併。下一項是 E-04 的 T-0401，依 backlog 往下做。不要重做搜尋、斜線指令、MCP 或命令面板。
+2. E-02 與 T-0401 已合併。下一項是 E-04 的 T-0402。不要重做搜尋、斜線指令、MCP 或命令面板。使用體驗稽核不要當成程式任務。
 3. 不要核准 E-03，也不要開始 E-05，除非創辦人改了史詩狀態。
 4. 部署要等 D-001 決定。

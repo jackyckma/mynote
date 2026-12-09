@@ -1,6 +1,6 @@
 # Documentation index
 
-**Last updated:** 2026-12-03
+**Last updated:** 2026-12-09
 
 ## Quick links
 
@@ -12,6 +12,7 @@
 | [product-architecture.md](product-architecture.md) | 資料與視窗怎麼拆 |
 | [api.md](api.md) | HTTP 與 CLI |
 | [implementation-notes.md](implementation-notes.md) | 已做的取捨 |
+| [ux-audit-2026-12.md](ux-audit-2026-12.md) | 2026-12 網頁與手機使用體驗稽核 |
 | [autopilot/README.md](autopilot/README.md) | 自動駕駛怎麼跑 |
 
 ## Agent instructions
