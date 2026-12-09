@@ -100,13 +100,18 @@
       ],
       "deps": [],
       "flag": null,
-      "status": "in_review",
+      "status": "done",
       "retries": 0,
       "feedback": [
         {
           "at": "2026-12-09T19:09:00.000Z",
           "by": "maker",
           "message": "PR https://github.com/jackyckma/mynote/pull/5 opened; agent-verify green."
+        },
+        {
+          "at": "2026-12-09T20:07:54.000Z",
+          "by": "checker",
+          "message": "PR #5 merged after verify-all green."
         }
       ]
     },
