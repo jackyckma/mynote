@@ -7,7 +7,9 @@
       "goal": "outcome",
       "status": "approved | proposed | done | paused",
       "phase": "optional",
-      "decomposes_into": ["T-0001"],
+      "decomposes_into": [
+        "T-0001"
+      ],
       "decisions": [],
       "notes": "constraints / flags"
     }
@@ -29,7 +31,12 @@
       "goal": "FTS 搜尋、斜線指令、MCP、命令面板。",
       "status": "done",
       "phase": "editor",
-      "decomposes_into": ["T-0301", "T-0302", "T-0303", "T-0304"],
+      "decomposes_into": [
+        "T-0301",
+        "T-0302",
+        "T-0303",
+        "T-0304"
+      ],
       "decisions": [],
       "notes": "範圍只有這四項。最後一項 T-0304 完成時把本史詩 status 改成 done。不要另開產品方向，不要換資料庫，不要改花紙視覺語彙。"
     },
@@ -45,23 +52,75 @@
     },
     {
       "id": "E-04",
-      "title": "可編輯的文章 metadata",
-      "goal": "每則筆記有可選、可改的 metadata：kind（note | article）、url、source（網站名，由 url 推出但仍可改）、author、published_on（日期）、saved_on（日期，預設為建立日，可改）、read_status（unread | reading | done）。編輯器上方有可收合的 metadata 面板，日期用原生 date input。側欄可依 kind、read_status、source、標籤篩選，並依 saved_on 或 published_on 排序。這些欄位以同名字鍵進出 Markdown front matter。GET /api/notes 接受新篩選，PATCH 接受這些欄位。",
+      "title": "筆記類型與 metadata",
+      "goal": "筆記類型由一份設定列出，目前是 note、article、knowledge、task，之後只改這份清單即可增加類型。article 的預設欄位是 url、source、author、published_on、saved_on、read_status；task 是 due_on、status、priority；knowledge 是 topic、source_url、confidence（可省略）；note 沒有預設欄位。任何欄位都可改、可留空。metadata 面板顯示該類型的欄位。側欄可依類型篩選。Front matter 鍵維持平坦且穩定，之後一對一放進 Orbita 筆記的 frontmatter。",
       "status": "approved",
       "phase": "metadata",
-      "decomposes_into": ["T-0401", "T-0402", "T-0403", "T-0404", "T-0405"],
+      "decomposes_into": [
+        "T-0401",
+        "T-0402",
+        "T-0403",
+        "T-0404",
+        "T-0405",
+        "T-0406"
+      ],
       "decisions": [],
-      "notes": "2026-12-09 創辦人核准。維持壓花紙視覺，不要加 npm 依賴，不要換資料庫。front matter 鍵名必須正好是 kind、url、source、author、published_on、saved_on、read_status，之後會一對一對到 Orbita。既有筆記預設 kind=note、read_status=unread、saved_on 為建立日（UTC，YYYY-MM-DD）。空的 url、source、author、published_on 留空。不要改 E-03，不要實作 E-05。"
+      "notes": "2026-12-09 創辦人延伸已核准的 E-04，status 維持 approved。T-0401 已於 PR #5 合併（kind 仍是 note|article，文章欄位已在 SQLite）。不要還原。T-0402 到 T-0405 尚未實作，已依類型模型改寫。T-0406 是側欄依類型篩選。JSON 沿用 T-0401 的 camelCase；front matter 用蛇形鍵。維持壓花紙，不要加 npm 依賴，不要換資料庫。不要碰 E-03。Maker 順序：E-04 類型 → E-06 → E-05 → E-07。"
     },
     {
       "id": "E-05",
-      "title": "Orbita 作為資料來源（方向 B）",
-      "goal": "文章與知識住在 Orbita，作為所有 AI 的單一資料庫。MyNote 用有範圍的 Orbita API key，經 storage adapter 檢視與編輯那些內容。快速便條留在本機 SQLite。一個「送到 Orbita」動作把本機筆記搬進 Orbita。",
-      "status": "proposed",
-      "phase": "source",
-      "decomposes_into": [],
-      "decisions": ["D-002"],
-      "notes": "2026-12-09 創辦人已選方向 B（見 D-002），但本史詩尚未核准：Orbita 端 API 還沒好。不要拆任務、不要接真的 Orbita、不要把便條資料庫換掉。核准之後才做 adapter、本機便條與「送到 Orbita」。"
+      "title": "多個 vault（暫時性設計）",
+      "goal": "暫時的 vault 切換器：本機 vault 用自己的 SQLite（跟現在一樣），Orbita vault 經 https://api.get-orbita.com/v1/mcp 的 JSON-RPC 工具 note_list、note_get、note_search、note_put、note_link 讀寫。Orbita API 金鑰只放在伺服器環境變數 ORBITA_API_KEY，不進瀏覽器。vault 邊界收在一個 storage adapter，之後 UX 可以換。工具沒有的能力記在實作 PR 的 Orbita-side gaps，不要用爬頁或別的 URL 補。保留「送到 Orbita」：把一則本機筆記搬進 Orbita vault。",
+      "status": "approved",
+      "phase": "vault",
+      "decomposes_into": [
+        "T-0501",
+        "T-0502",
+        "T-0503",
+        "T-0504",
+        "T-0505",
+        "T-0506"
+      ],
+      "decisions": [
+        "D-002"
+      ],
+      "notes": "2026-12-09 創辦人核准，並改成暫時性的多 vault。D-002 的方向 B 仍在，但不再等「API 還沒好」才拆任務。已核對 jackyckma/orbita main（tree bdf1bc6508030da250aacfa421650a19c310d3d1）：note_list 沒有參數，最多 50 筆，只有 id、title、updated_at，不能依 frontmatter 類型篩，也沒有 cursor；HTTP GET /notes?type= 看的是 frontmatter.type，不是 MCP，也不是 MyNote 的 kind，不要改打那條 HTTP；note_search 的 top_k 最大 20；note_put 拒絕空 body，frontmatter 整份取代；五個工具沒有刪除。這些寫進 T-0503，並在該任務的 PR 用標題 Orbita-side gaps 列出。不要逐筆 note_get 來假裝篩選或分頁。金鑰需要 notes:read 與 notes:write。不要碰 E-03。T-0608 未完成時不擋本史詩。"
+    },
+    {
+      "id": "E-06",
+      "title": "UX 與手機版",
+      "goal": "各種情況下都好用：桌面、約 390px 寬的手機、平板、只用鍵盤、500 則以上的筆記、很長的文章、慢網路。手機網頁要能用：響應式版面、觸控目標至少 44px、側欄是抽屜、螢幕鍵盤不擋住編輯器、沒有橫向捲動。docs/ux-audit-2026-12.md 由另一個代理並行撰寫。T-0608 等檔案存在後才把發現拆成任務。",
+      "status": "approved",
+      "phase": "ux",
+      "decomposes_into": [
+        "T-0601",
+        "T-0602",
+        "T-0603",
+        "T-0604",
+        "T-0605",
+        "T-0606",
+        "T-0607",
+        "T-0608"
+      ],
+      "decisions": [],
+      "notes": "2026-12-09 創辦人核准。維持壓花紙與花草，不要換成通用後台。不要加 npm 依賴，也不要加 Playwright。驗收用既有的 node:test 與 grep。既有 max-width: 900px 的直向規則要留著。手機抽屜用 max-width: 700px。T-0608 維持 blocked，直到 docs/ux-audit-2026-12.md 存在；不要預先發明發現，也不要讓它擋住 E-05。Maker 順序：E-04 類型完成後才做本史詩。不要碰 E-03。"
+    },
+    {
+      "id": "E-07",
+      "title": "簡單 AI 助手",
+      "goal": "自動整理 Markdown、自動標籤、自動建議連到既有筆記的 [[連結]]、自動標題。一律先給建議，使用者接受才寫入，禁止默默改寫。模型從哪裡來是 D-003，尚未決定。T-0701 到 T-0703 只用假的供應者。T-0704 在 D-003 決定前維持 blocked。",
+      "status": "approved",
+      "phase": "assistant",
+      "decomposes_into": [
+        "T-0701",
+        "T-0702",
+        "T-0703",
+        "T-0704"
+      ],
+      "decisions": [
+        "D-003"
+      ],
+      "notes": "2026-12-09 創辦人核准。建議是 A：經 Orbita 呼叫，一份預算、不新增金鑰。B：MyNote 自己持有便宜模型金鑰。不要在 D-003 仍 open 時接真模型。不要為了 SDK 加 npm 依賴；若一定要，T-0704 停在 needs_human 並在 PR 註明。維持壓花紙。不要碰 E-03。Maker 在 E-05 之後才做本史詩。"
     }
   ]
 }
