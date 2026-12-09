@@ -6,7 +6,9 @@
       "phase": "optional grouping",
       "title": "one-line summary",
       "description": "specific enough for an unattended agent; include paths and constraints",
-      "acceptance": ["shell commands that exit 0 from repo root"],
+      "acceptance": [
+        "shell commands that exit 0 from repo root"
+      ],
       "deps": [],
       "flag": "FEATURE_FLAG_NAME or null",
       "status": "ready | in_progress | in_review | blocked | done | needs_human",
@@ -16,7 +18,9 @@
     "defaults": {
       "retry_budget": 2,
       "merge_gate": "green-only",
-      "base_acceptance": ["./scripts/agent-verify.sh"]
+      "base_acceptance": [
+        "./scripts/agent-verify.sh"
+      ]
     }
   },
   "tasks": [
@@ -81,7 +85,11 @@
         "node --experimental-strip-types -e \"import {readFileSync} from 'node:fs'; const doc=JSON.parse(readFileSync('docs/autopilot/roadmap.json','utf8')); const epic=doc.epics.find((item)=>item.id==='E-02'); if(!epic || epic.status!=='done') process.exit(1);\"",
         "./scripts/agent-verify.sh"
       ],
-      "deps": ["T-0301", "T-0302", "T-0303"],
+      "deps": [
+        "T-0301",
+        "T-0302",
+        "T-0303"
+      ],
       "flag": null,
       "status": "done",
       "retries": 0,
@@ -112,6 +120,11 @@
           "at": "2026-12-09T20:07:54.000Z",
           "by": "checker",
           "message": "PR #5 merged after verify-all green."
+        },
+        {
+          "at": "2026-12-09T23:10:00.000Z",
+          "by": "founder",
+          "message": "2026-12-09 類型擴成 note、article、knowledge、task。本任務已於 PR #5 合併，不要還原。後續從 T-0402 延伸。"
         }
       ]
     },
@@ -119,15 +132,18 @@
       "id": "T-0402",
       "lane": "server",
       "phase": "metadata",
-      "title": "metadata 的篩選、排序與 PATCH",
-      "description": "GET /api/notes 在既有 q、tag、archived 之外接受 kind、read_status、source、sort。kind、read_status、source 為精確比對，空的就不篩。sort 只能是 saved_on 或 published_on，該日期新的在前、NULL 在最後，其後仍依 pinned、updated_at。沒有 sort 時維持現在的順序（pinned DESC, updated_at DESC）。未知的 kind、read_status 或 sort 回 400。PATCH /api/notes/:id 接受 kind、url、source、author、published_on、saved_on、read_status，規則與 T-0401 的 store 相同；沒送到的欄位保持原值。POST 建立若本體帶了這些欄位也要寫入。同一輪更新 docs/api.md。測試放在 apps/server/test/metadata-api.test.ts：建立 note 與 article 各一則，GET ?kind=article&read_status=unread&source=example.com 只命中那篇；PATCH 改 read_status 為 done 後，同一篩選不再命中；非法 kind 回 400。不要加 npm 依賴。做完跑 ./scripts/agent-verify.sh。",
+      "title": "單一設定檔定義筆記類型，並寫入新欄位",
+      "description": "2026-12-09 改寫，尚未實作。T-0401（PR #5）已合併，不要還原 kind、url、source、author、published_on、saved_on、read_status，也不要改掉 JSON 上的 publishedOn、savedOn、readStatus。在 packages/core/src/note-types.ts 放唯一的類型清單 NOTE_TYPES，並從 packages/core/src/index.ts 匯出。順序與欄位必須正好是：note 便條、欄位空陣列；article 文章、欄位 url、source、author、published_on、saved_on、read_status；knowledge 知識、欄位 topic、source_url、confidence；task 待辦、欄位 due_on、status、priority。isKind 改為只接受這份清單裡的 id。NoteKind 放寬成這四個 id。confidence 在清單裡，但跟其他欄位一樣可以完全不送。不要做外掛系統，也不要做 EAV。在 apps/server/src/store.ts 沿用 tryAlterColumn，為 due_on、status、priority、topic、source_url、confidence 各加可空 TEXT。open() 重跑不得失敗。空字串存 NULL。kind 不在清單裡回 StoreError 400。read_status 仍只用既有的 unread|reading|done。status、priority、topic、source_url、confidence 是自由文字，不要新枚舉。任務的 status 不要做成 read_status。JSON 新欄位用 dueOn、status、priority、topic、sourceUrl、confidence，與既有 camelCase 同一套。既有文章欄位的 deriveSource 行為保持不變。可改 packages/core/src/note-types.ts、packages/core/src/index.ts、packages/core/test/note-types.test.ts、packages/core/test/metadata.test.ts、apps/server/src/store.ts、apps/server/test/note-types-store.test.ts。不要改 apps/web，不要加 npm 依賴，不要換 node:sqlite。note-types.test.ts 用 deepEqual 斷言四個 id 與欄位陣列，並斷言 isKind('knowledge')、isKind('task') 為真、isKind('blog') 為假。note-types-store.test.ts：建立 knowledge 只帶 topic，confidence 為 null；建立 task 帶 due_on 2026-12-31、status、priority 能讀回；kind=blog 為 400；article 加 https://www.example.com/a 且 source 空白時 source 仍是 example.com。做完跑 ./scripts/agent-verify.sh。",
       "acceptance": [
-        "node --experimental-strip-types --test apps/server/test/metadata-api.test.ts",
-        "grep -q 'read_status' docs/api.md",
-        "grep -q 'published_on' docs/api.md",
+        "node --experimental-strip-types --test packages/core/test/note-types.test.ts",
+        "node --experimental-strip-types --test packages/core/test/metadata.test.ts",
+        "node --experimental-strip-types --test apps/server/test/note-types-store.test.ts",
+        "node --experimental-strip-types --test apps/server/test/metadata-store.test.ts",
         "./scripts/agent-verify.sh"
       ],
-      "deps": ["T-0401"],
+      "deps": [
+        "T-0401"
+      ],
       "flag": null,
       "status": "ready",
       "retries": 0,
@@ -135,19 +151,20 @@
     },
     {
       "id": "T-0403",
-      "lane": "editor",
+      "lane": "server",
       "phase": "metadata",
-      "title": "編輯器上方的 metadata 面板",
-      "description": "在 apps/web 書寫區、編輯器格子上方放一個可收合的 metadata 面板。用原生 <details>，不要加 open，預設收合。面板裡可改 kind、url、source、author、published_on、saved_on、read_status。published_on 與 saved_on 必須是 <input type=\"date\">。kind 與 read_status 用 <select>，選項就是 note | article 與 unread | reading | done。修改走既有的草稿儲存與 PATCH，不要另開一條會蓋過 expectedUpdatedAt 的寫入。apps/web/src/api.ts 的 NoteSummary 與 NotePatch 要有這些欄位，鍵名用 kind、url、source、author、published_on、saved_on、read_status，不要改成駝峰。樣式只加在現有壓花紙上，沿用既有墨色與紙色，不要換字體、不要加漸層、不要重排整頁。面板根節點加 data-metadata-panel。日期 input 的 name 分別是 published_on 與 saved_on。不要加 npm 依賴。做完跑 ./scripts/agent-verify.sh。",
+      "title": "依類型篩選，並讓 PATCH 接受全部平坦欄位",
+      "description": "GET /api/notes 在既有 q、tag、archived 之外接受 kind。kind 為精確比對，空的就不篩。不在 NOTE_TYPES 的 kind 回 400。POST 與 PATCH /api/notes/:id 接受 T-0402 的新欄位，規則與 store 相同；沒送到的欄位保持原值。JSON 名維持 camelCase：既有 publishedOn、savedOn、readStatus，新的 dueOn、status、priority、topic、sourceUrl、confidence。不要把已合併的回應改成蛇形。同一輪更新 docs/api.md：寫明 kind 篩選，以及每個 JSON 名對應的 front matter 鍵（publishedOn→published_on、savedOn→saved_on、readStatus→read_status、dueOn→due_on、sourceUrl→source_url，其餘同名）。測試放在 apps/server/test/metadata-api.test.ts：建立 article 與 task 各一則，GET ?kind=task 只命中 task；PATCH 把該筆 kind 改成 knowledge 後，?kind=task 不再命中；kind=blog 回 400。可改 apps/server/src/app.ts、apps/server/src/store.ts、apps/server/test/metadata-api.test.ts、docs/api.md。不要加 npm 依賴。做完跑 ./scripts/agent-verify.sh。",
       "acceptance": [
-        "grep -q 'data-metadata-panel' apps/web/src/App.tsx",
-        "grep -q 'name=\"published_on\"' apps/web/src/App.tsx",
-        "grep -q 'name=\"saved_on\"' apps/web/src/App.tsx",
-        "grep -q 'type=\"date\"' apps/web/src/App.tsx",
-        "grep -q '<details' apps/web/src/App.tsx",
+        "node --experimental-strip-types --test apps/server/test/metadata-api.test.ts",
+        "grep -q 'kind' docs/api.md",
+        "grep -q 'published_on' docs/api.md",
+        "grep -q 'source_url' docs/api.md",
         "./scripts/agent-verify.sh"
       ],
-      "deps": ["T-0402"],
+      "deps": [
+        "T-0402"
+      ],
       "flag": null,
       "status": "ready",
       "retries": 0,
@@ -157,18 +174,22 @@
       "id": "T-0404",
       "lane": "editor",
       "phase": "metadata",
-      "title": "側欄依 metadata 篩選與排序",
-      "description": "側欄在現有搜尋與標籤之外，加上 kind、read_status、source 篩選，以及 saved_on / published_on 排序。篩選與排序都交給 GET /api/notes，不要在瀏覽器把整份清單自己濾一遍。apps/web/src/api.ts 的 notes() 要送出 kind、read_status、source、sort。標籤篩選維持原本的 tag。source 用 <select>：永遠有「全部」，選項是目前已知的 source，選中某個 source 後那個選項不能因為結果變少而消失。控制項加上 data-filter=\"kind\"、data-filter=\"read_status\"、data-filter=\"source\"，排序加上 data-sort=\"saved_on\" 與 data-sort=\"published_on\"。沿用側欄現有的紙色按鈕，不要重做版面。不要加 npm 依賴。做完跑 ./scripts/agent-verify.sh。",
+      "title": "metadata 面板只顯示該類型的欄位",
+      "description": "在 apps/web 書寫區、編輯器格子上方放可收合的 metadata 面板。用原生 details，不要加 open，預設收合，根節點 data-metadata-panel。類型 select 的選項來自 @mynote/core 的 NOTE_TYPES，不要在網頁再抄一份清單。面板只渲染目前類型的 fields：note 沒有欄位輸入；article 為 url、source、author、published_on、saved_on、read_status；knowledge 為 topic、source_url、confidence；task 為 due_on、status、priority。input 或 select 的 name 用這些 front matter 鍵。published_on、saved_on、due_on 必須是 input type=date。read_status 用 select，選項 unread、reading、done。其餘欄位用文字輸入。每個欄位都可留空。切換類型時不要把藏起來的欄位送成空值；PATCH 只送使用者改過的欄位，沒送的保持原值。apps/web/src/api.ts 的筆記型別與 NotePatch 要能表達這些 JSON 欄位（camelCase，與 T-0403 相同）。樣式只加在現有壓花紙上，沿用既有墨色與紙色，不要換字體，不要加漸層，不要重排整頁。可改 apps/web/src/App.tsx、apps/web/src/api.ts、apps/web/src/styles.css。不要加 npm 依賴。做完跑 ./scripts/agent-verify.sh。",
       "acceptance": [
-        "grep -q 'data-filter=\"kind\"' apps/web/src/App.tsx",
-        "grep -q 'data-filter=\"read_status\"' apps/web/src/App.tsx",
-        "grep -q 'data-filter=\"source\"' apps/web/src/App.tsx",
-        "grep -q 'data-sort=\"saved_on\"' apps/web/src/App.tsx",
-        "grep -q 'data-sort=\"published_on\"' apps/web/src/App.tsx",
-        "grep -q 'read_status' apps/web/src/api.ts",
+        "grep -q 'data-metadata-panel' apps/web/src/App.tsx",
+        "grep -q 'NOTE_TYPES' apps/web/src/App.tsx",
+        "grep -q 'name=\"published_on\"' apps/web/src/App.tsx",
+        "grep -q 'name=\"due_on\"' apps/web/src/App.tsx",
+        "grep -q 'name=\"source_url\"' apps/web/src/App.tsx",
+        "grep -q 'name=\"confidence\"' apps/web/src/App.tsx",
+        "grep -q 'type=\"date\"' apps/web/src/App.tsx",
+        "grep -q '<details' apps/web/src/App.tsx",
         "./scripts/agent-verify.sh"
       ],
-      "deps": ["T-0403"],
+      "deps": [
+        "T-0403"
+      ],
       "flag": null,
       "status": "ready",
       "retries": 0,
@@ -178,16 +199,402 @@
       "id": "T-0405",
       "lane": "server",
       "phase": "metadata",
-      "title": "metadata 進出 Markdown front matter",
-      "description": "parseNoteFile 與 serializeNoteFile 讀寫 kind、url、source、author、published_on、saved_on、read_status。鍵名必須正好是這七個，不要改名，也不要改既有的 id、title、column、paper、tags、pinned、links。空的 url、source、author、published_on 不寫進檔。kind、read_status、saved_on 有值就寫。缺欄位時 parse 不填預設以外的值：缺 kind 視為 note，缺 read_status 視為 unread，缺 saved_on 留空由 store 匯入時補建立日。NoteStore 的匯出與匯入要帶上這些欄位，匯入既有筆記時不要清掉 metadata。測試放在 packages/core/test/metadata-file.test.ts：設好全部欄位後 serialize 再 parse，鍵值相同，且檔案裡看得到 published_on: 這類鍵名。再加 apps/server/test/metadata-import.test.ts：匯出後在空資料庫匯入，kind、url、source、author、published_on、saved_on、read_status 都回來。既有的 front matter 測試仍要過。不要加 npm 依賴。做完跑 ./scripts/agent-verify.sh。",
+      "title": "平坦 front matter 鍵進出 Markdown",
+      "description": "parseNoteFile 與 serializeNoteFile 讀寫這些平坦鍵，名字必須正好是：kind、url、source、author、published_on、saved_on、read_status、due_on、status、priority、topic、source_url、confidence。不要改名，不要巢狀成 metadata:，也不要改既有的 id、title、column、paper、tags、pinned、links。kind 一律寫出。其餘鍵有非空值才寫，空的不寫進檔。parse 不替缺的鍵填預設；缺 kind 的檔案由 store 匯入時仍視為 note。檔案裡的蛇形鍵對到 store 既有的 camelCase（published_on→publishedOn、saved_on→savedOn、read_status→readStatus、due_on→dueOn、source_url→sourceUrl）。NoteStore 的匯出與匯入要帶上這些欄位，匯入既有筆記時不要清掉 metadata。測試放在 packages/core/test/metadata-file.test.ts：設好全部鍵後 serialize 再 parse，鍵值相同，且檔案裡看得到 published_on:、due_on:、source_url:、confidence:。再加 apps/server/test/metadata-import.test.ts：匯出後在空資料庫匯入，上述鍵都回來。既有的 front matter 測試仍要過。可改 packages/core/src/index.ts、packages/core/test/metadata-file.test.ts、apps/server/src/store.ts、apps/server/test/metadata-import.test.ts。不要加 npm 依賴。做完跑 ./scripts/agent-verify.sh。",
       "acceptance": [
         "node --experimental-strip-types --test packages/core/test/metadata-file.test.ts",
         "node --experimental-strip-types --test apps/server/test/metadata-import.test.ts",
         "./scripts/agent-verify.sh"
       ],
-      "deps": ["T-0404"],
+      "deps": [
+        "T-0404"
+      ],
       "flag": null,
       "status": "ready",
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0406",
+      "lane": "editor",
+      "phase": "metadata",
+      "title": "側欄依筆記類型篩選",
+      "description": "側欄在現有搜尋與標籤之外，加上類型篩選。選項來自 NOTE_TYPES，另外永遠有「全部」。值用類型 id。選了某個類型後，向 GET /api/notes 送 kind，不要在瀏覽器把整份清單自己濾一遍。apps/web/src/api.ts 的 notes() 要送出 kind。控制項加上 data-filter=\"kind\"。沿用側欄現有的紙色，不要重做版面，不要加 npm 依賴。這一題只做類型篩選。可改 apps/web/src/App.tsx、apps/web/src/api.ts、apps/web/src/styles.css。做完跑 ./scripts/agent-verify.sh。",
+      "acceptance": [
+        "grep -q 'data-filter=\"kind\"' apps/web/src/App.tsx",
+        "grep -q 'NOTE_TYPES' apps/web/src/App.tsx",
+        "grep -q 'kind' apps/web/src/api.ts",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0405"
+      ],
+      "flag": null,
+      "status": "ready",
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0601",
+      "lane": "editor",
+      "phase": "ux",
+      "title": "手機寬度的版面與側欄抽屜",
+      "description": "讓約 390px 寬的手機沒有橫向捲動，側欄改成抽屜。apps/web/src/styles.css 已有 @media (max-width: 900px)，保留它，不要刪掉看板與書寫的直向規則。另加 max-width: 700px：.stage 設 overflow-x: hidden 與 max-width: 100%，預覽裡的圖片與 pre 設 max-width: 100%。這個斷點裡側欄是抽屜，預設關閉。殼層加上 data-drawer=\"closed\"，按鈕 data-sidebar-toggle 切換 data-drawer=\"open\"。寬度大於 700px 時側欄留在版面裡，桌面（大於 900px）維持現有並排。維持壓花紙與花草，沿用既有墨色與紙色，不要換字體，不要加漸層，不要加 npm 依賴。可改 apps/web/src/App.tsx、apps/web/src/styles.css。做完跑 ./scripts/agent-verify.sh。",
+      "acceptance": [
+        "grep -q 'data-sidebar-toggle' apps/web/src/App.tsx",
+        "grep -q 'data-drawer' apps/web/src/App.tsx",
+        "grep -q 'max-width: 700px' apps/web/src/styles.css",
+        "grep -q 'overflow-x: hidden' apps/web/src/styles.css",
+        "grep -q 'max-width: 900px' apps/web/src/styles.css",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0406"
+      ],
+      "flag": null,
+      "status": "ready",
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0602",
+      "lane": "editor",
+      "phase": "ux",
+      "title": "手機上的觸控目標至少 44px",
+      "description": "在 max-width: 700px 內，側欄開關、頂列主要按鈕、側欄裡的筆記按鈕，以及 metadata 面板的 input、select、button，加上 class touch-target。同一斷點的 CSS 讓 .touch-target 的 min-width 與 min-height 至少 44px。桌面寬度不要為了這條把紙片上的小圓鈕全部放大。維持壓花紙，不要加 npm 依賴。可改 apps/web/src/App.tsx、apps/web/src/styles.css。做完跑 ./scripts/agent-verify.sh。",
+      "acceptance": [
+        "grep -q 'touch-target' apps/web/src/App.tsx",
+        "grep -q 'min-height: 44px' apps/web/src/styles.css",
+        "grep -q 'min-width: 44px' apps/web/src/styles.css",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0601"
+      ],
+      "flag": null,
+      "status": "ready",
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0603",
+      "lane": "editor",
+      "phase": "ux",
+      "title": "螢幕鍵盤不要擋住編輯器",
+      "description": "書寫區的 textarea 在螢幕鍵盤升起時仍可捲到。在 apps/web/src/App.tsx 聽 visualViewport 的 resize，把被鍵盤蓋住的高度寫進編輯器上的 CSS 變數 --keyboard-inset，textarea 用 padding-bottom: var(--keyboard-inset) 留出空間。沒有 visualViewport 時變數為 0。不要用固定底欄蓋住文字。根節點或編輯器加上 data-editor-keyboard。維持壓花紙，不要加 npm 依賴。可改 apps/web/src/App.tsx、apps/web/src/styles.css。做完跑 ./scripts/agent-verify.sh。",
+      "acceptance": [
+        "grep -q 'visualViewport' apps/web/src/App.tsx",
+        "grep -q -- '--keyboard-inset' apps/web/src/App.tsx",
+        "grep -q 'data-editor-keyboard' apps/web/src/App.tsx",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0602"
+      ],
+      "flag": null,
+      "status": "ready",
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0604",
+      "lane": "editor",
+      "phase": "ux",
+      "title": "只用鍵盤也能走完側欄與命令面板",
+      "description": "加上 :focus-visible 外框，顏色用既有墨色（#2c2118 或 #8d3b45），不要拿掉外框。data-sidebar-toggle 是 button，Esc 把 data-drawer 設回 closed，也關閉已打開的命令面板。命令面板仍用既有的 Ctrl+K 或 Cmd+K。不要新增一套快捷鍵函式庫。可改 apps/web/src/App.tsx、apps/web/src/styles.css。做完跑 ./scripts/agent-verify.sh。",
+      "acceptance": [
+        "grep -q 'focus-visible' apps/web/src/styles.css",
+        "grep -q 'Escape' apps/web/src/App.tsx",
+        "grep -q 'data-sidebar-toggle' apps/web/src/App.tsx",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0603"
+      ],
+      "flag": null,
+      "status": "ready",
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0605",
+      "lane": "editor",
+      "phase": "ux",
+      "title": "側欄在 500 則筆記時只畫視窗內的一截",
+      "description": "在 packages/core 新增 windowSlice(items, start, size)，回傳從 start 起、最多 size 筆的子陣列；start 小於 0 視為 0，超出長度則回傳空陣列。從 packages/core/src/index.ts 匯出。測試放在 packages/core/test/window.test.ts：500 筆從 0 取 40 得到 40 筆；從 480 取 40 得到 20 筆。側欄清單用它渲染，size 不超過 40，並有按鈕或捲動把 start 往後移，讓第 500 筆仍點得到。資料仍向伺服器要完整清單，只是不要一次畫出 500 個 DOM。加上 data-note-window。不要加虛擬清單套件，不要加 npm 依賴。可改 packages/core/src/index.ts、packages/core/test/window.test.ts、apps/web/src/App.tsx。做完跑 ./scripts/agent-verify.sh。",
+      "acceptance": [
+        "node --experimental-strip-types --test packages/core/test/window.test.ts",
+        "grep -q 'windowSlice' apps/web/src/App.tsx",
+        "grep -q 'data-note-window' apps/web/src/App.tsx",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0604"
+      ],
+      "flag": null,
+      "status": "ready",
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0606",
+      "lane": "editor",
+      "phase": "ux",
+      "title": "很長的文章不要每個按鍵都重算預覽",
+      "description": "在 packages/core 新增 previewDelay(bodyLength: number): number。長度小於或等於 20000 時回傳 80；超過則回傳 400。從 packages/core/src/index.ts 匯出。測試放在 packages/core/test/preview-delay.test.ts，覆蓋 20000 與 20001。書寫區的預覽改用這個延遲，textarea 本身仍即時更新。不要加 npm 依賴，不要換 Markdown 套件。可改 packages/core/src/index.ts、packages/core/test/preview-delay.test.ts、apps/web/src/App.tsx。做完跑 ./scripts/agent-verify.sh。",
+      "acceptance": [
+        "node --experimental-strip-types --test packages/core/test/preview-delay.test.ts",
+        "grep -q 'previewDelay' apps/web/src/App.tsx",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0605"
+      ],
+      "flag": null,
+      "status": "ready",
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0607",
+      "lane": "editor",
+      "phase": "ux",
+      "title": "慢網路時看得到儲存中，失敗留下草稿",
+      "description": "apps/web 已有 .save-state。儲存請求尚未回來時，這個元素設 data-save-state=\"pending\"，並顯示儲存中。成功後設 data-save-state=\"saved\"。失敗設 data-save-state=\"error\"，textarea 裡的草稿保持使用者剛打的內容，不要清掉。在 apps/web/src/draft.ts 於送出 patch 前就進入 pending。不要加 npm 依賴，不要改儲存的 expectedUpdatedAt 規則。可改 apps/web/src/draft.ts、apps/web/src/App.tsx、apps/web/src/styles.css。做完跑 ./scripts/agent-verify.sh。",
+      "acceptance": [
+        "grep -q 'data-save-state' apps/web/src/App.tsx",
+        "grep -q 'data-save-state' apps/web/src/draft.ts",
+        "grep -q 'pending' apps/web/src/draft.ts",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0606"
+      ],
+      "flag": null,
+      "status": "ready",
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0608",
+      "lane": "planner",
+      "phase": "ux",
+      "title": "把 UX 稽核的發現拆成任務",
+      "description": "這一題在 docs/ux-audit-2026-12.md 出現之前維持 blocked。不要自己寫那份稽核，也不要預先發明發現。檔案存在、且本任務被改成 ready 之後才做。讀檔案：有二級或三級標題時，每一個標題是一項發現；沒有這類標題時，才用頂層清單項目。每一項發現在 docs/autopilot/backlog.json 加一題小任務，title 或 description 含該發現開頭的 40 個字，description 含 docs/ux-audit-2026-12.md，acceptance 以 ./scripts/agent-verify.sh 結尾，而且是機器可檢查的。新任務插在 T-0608 後面、T-0501 前面，第一題 deps 含 T-0608，其後依序相接。若 T-0501 的 status 仍是 ready，把它的 deps 改成依賴最後一題新任務，使稽核任務先於 E-05。若 T-0501 已是 in_progress、in_review 或 done，不要改它的 deps。這一題不要改 apps/ 或 packages/。若檔案不存在，把 status 留在 blocked，不要開 PR。若檔案存在但沒有標題也沒有頂層清單，把 status 改成 needs_human，feedback 說明結構，不要編造任務。做完跑驗收。",
+      "acceptance": [
+        "test -f docs/ux-audit-2026-12.md",
+        "node --experimental-strip-types -e \"import {readFileSync} from 'node:fs'; const audit=readFileSync('docs/ux-audit-2026-12.md','utf8'); const headings=[...audit.matchAll(/^#{2,3}\\s+(.+)$/gm)].map(m=>m[1].trim()).filter(Boolean); const bullets=headings.length? [] : audit.split(/\\n/).filter(line=>/^[-*]\\s+\\S/.test(line.trim()) && !line.startsWith(' ') && !line.startsWith('\\t')).map(line=>line.trim().replace(/^[-*]\\s+/,'')); const findings=(headings.length? headings : bullets); if(findings.length===0){ console.error('audit has no ##/### headings or top-level bullets'); process.exit(1); } const backlog=JSON.parse(readFileSync('docs/autopilot/backlog.json','utf8')); const tasks=backlog.tasks.filter(t=>t.id!=='T-0608'); for (const finding of findings){ const key=finding.slice(0,40); const hit=tasks.some(t=>(t.title+' '+t.description).includes(key) && (t.description||'').includes('docs/ux-audit-2026-12.md')); if(!hit){ console.error('missing task for: '+key); process.exit(1);} }\"",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0607"
+      ],
+      "flag": null,
+      "status": "blocked",
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0501",
+      "lane": "server",
+      "phase": "vault",
+      "title": "一個 storage adapter，本機實作包住現有 SQLite",
+      "description": "新增 apps/server/src/vault.ts，定義 VaultStore：list、get、search、put、link。list 回傳 id、title、updatedAt。get 與 put 帶 title、body，以及平坦 frontmatter（Record<string, string>，鍵用 front matter 名）。link 的第三個參數叫 rel。LocalVault 實作這個介面，內部呼叫既有 NoteStore，不要複製 SQL，不要換資料庫。已知的 metadata 鍵在 frontmatter 與 T-0401、T-0402 的欄位之間做一對一轉換。createApp 的 GET/POST /api/notes、GET/PATCH/DELETE /api/notes/:id 改經由目前的 vault，預設是 LocalVault。看板、匯出、標籤路由這一題可以仍直接用 NoteStore。測試 apps/server/test/vault-local.test.ts：經 LocalVault.put 寫入的筆記，NoteStore.get 讀得到同樣的 title 與 kind。不要加 npm 依賴。可改 apps/server/src/vault.ts、apps/server/src/app.ts、apps/server/test/vault-local.test.ts。做完跑 ./scripts/agent-verify.sh。",
+      "acceptance": [
+        "node --experimental-strip-types --test apps/server/test/vault-local.test.ts",
+        "grep -q 'VaultStore' apps/server/src/vault.ts",
+        "grep -q 'LocalVault' apps/server/src/app.ts",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0607"
+      ],
+      "flag": null,
+      "status": "ready",
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0502",
+      "lane": "server",
+      "phase": "vault",
+      "title": "本機與 Orbita 兩個 vault，以及目前使用哪一個",
+      "description": "GET /api/vaults 回傳兩個 vault：id local、標籤本機，以及 id orbita、標籤 Orbita。目前使用的 vault 存在既有 settings 表，鍵名 activeVault，預設 local。PUT /api/vaults/active 的 JSON 為 {\"id\":\"local\"} 或 {\"id\":\"orbita\"}，其他 id 回 400。GET /api/notes 使用 activeVault 對應的 VaultStore；這一題 orbita 可以先回 503，正文說明 Orbita 尚未接上，且正文不得包含金鑰。測試 apps/server/test/vaults-api.test.ts：預設 active 是 local；切到 orbita 後 GET /api/vaults 看得到 active id；切回 local 後既有筆記還在。不要加 npm 依賴。可改 apps/server/src/app.ts、apps/server/src/store.ts、apps/server/src/vault.ts、apps/server/test/vaults-api.test.ts。做完跑 ./scripts/agent-verify.sh。",
+      "acceptance": [
+        "node --experimental-strip-types --test apps/server/test/vaults-api.test.ts",
+        "grep -q 'activeVault' apps/server/src/store.ts",
+        "grep -q '/api/vaults' apps/server/src/app.ts",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0501"
+      ],
+      "flag": null,
+      "status": "ready",
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0503",
+      "lane": "server",
+      "phase": "vault",
+      "title": "伺服器端 Orbita MCP 用戶端",
+      "description": "新增 apps/server/src/orbita-mcp.ts。只對 https://api.get-orbita.com/v1/mcp 送 JSON-RPC，工具只使用 note_list、note_get、note_search、note_put、note_link（tools/call 的 name）。金鑰只讀 process.env.ORBITA_API_KEY，放在 Authorization: Bearer。不要把金鑰寫進 repo、log、錯誤正文或瀏覽器。這個金鑰需要 notes:read 與 notes:write；403 時把權限不足回給呼叫端，不要換別的 URL。建構子接受 baseUrl 與 fetch，測試用 node:http 假伺服器，不要在測試裡連真的 api.get-orbita.com。note_put 的 frontmatter 是平坦物件，鍵用 MyNote 的 front matter 名（含 kind，不要改名成 type）；body 原樣送出。note_link 的參數名是 rel。在檔案頂部用註解寫下「Orbita-side gaps」，至少包含：note_list 沒有參數，實作固定最多 50 筆且只有 id、title、updated_at，不能依 frontmatter 的 kind 篩選，也沒有 cursor；note_search 只有 query 與 top_k（最大 20）；note_put 拒絕空 body，而且整份取代 frontmatter；這五個工具沒有刪除。註解要寫明不要改打 HTTP /notes、不要發明 cursor、不要對清單逐筆 note_get 來假裝篩選或分頁。PR 內文用同一標題 Orbita-side gaps 複述這些缺口。測試 apps/server/test/orbita-mcp.test.ts：假伺服器收到 note_list 的 tools/call，而且 Authorization 是 Bearer test-key；note_put 送出的 frontmatter.kind 為 article。可改 apps/server/src/orbita-mcp.ts、apps/server/test/orbita-mcp.test.ts。不要加 npm 依賴。做完跑 ./scripts/agent-verify.sh。",
+      "acceptance": [
+        "node --experimental-strip-types --test apps/server/test/orbita-mcp.test.ts",
+        "grep -q 'Orbita-side gaps' apps/server/src/orbita-mcp.ts",
+        "grep -q 'api.get-orbita.com/v1/mcp' apps/server/src/orbita-mcp.ts",
+        "grep -q 'ORBITA_API_KEY' apps/server/src/orbita-mcp.ts",
+        "! grep -R -q 'ORBITA_API_KEY' apps/web/src",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0502"
+      ],
+      "flag": null,
+      "status": "ready",
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0504",
+      "lane": "server",
+      "phase": "vault",
+      "title": "Orbita vault 走同一個 adapter",
+      "description": "新增 OrbitaVault，實作 VaultStore，內部只用 T-0503 的用戶端。activeVault 為 orbita 時，清單、讀取、搜尋、寫入、連結走 OrbitaVault。清單就是 note_list 的結果，不要依 kind 再濾，也不要為了補 frontmatter 而逐筆 note_get。搜尋呼叫 note_search，top_k 不超過 20。沒有 ORBITA_API_KEY 時回 503，正文說明缺少伺服器設定，且不得出現金鑰值。刪除在 Orbita vault 回 501，正文說明這個 MCP 沒有刪除工具；不要把正文清空來假裝刪除。本機 vault 的刪除仍走 SQLite。看板與桌面這一題仍只對本機 vault；切到 orbita 時不要用 N 次 note_get 組看板。測試 apps/server/test/vault-orbita.test.ts 使用假 MCP：list 回傳假的 note_list；put 後假伺服器收到 note_put；缺少金鑰時 503。可改 apps/server/src/vault.ts、apps/server/src/orbita-mcp.ts、apps/server/src/app.ts、apps/server/test/vault-orbita.test.ts。不要加 npm 依賴。做完跑 ./scripts/agent-verify.sh。",
+      "acceptance": [
+        "node --experimental-strip-types --test apps/server/test/vault-orbita.test.ts",
+        "grep -q 'OrbitaVault' apps/server/src/app.ts",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0503"
+      ],
+      "flag": null,
+      "status": "ready",
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0505",
+      "lane": "editor",
+      "phase": "vault",
+      "title": "vault 切換器",
+      "description": "在網頁加上 data-vault-switcher，選項為本機與 Orbita，對應 id local 與 orbita。切換呼叫 PUT /api/vaults/active，然後重新載入筆記清單。壓花紙視覺保持不變，不要重排整頁，不要加 npm 依賴。當 active vault 是 orbita 時，類型篩選不要假裝已生效：停用 data-filter=\"kind\"，並放一個 data-orbita-gap=\"type-filter\" 的說明，文字寫明 Orbita 的 note_list 不能依類型篩。可改 apps/web/src/App.tsx、apps/web/src/api.ts、apps/web/src/styles.css。做完跑 ./scripts/agent-verify.sh。",
+      "acceptance": [
+        "grep -q 'data-vault-switcher' apps/web/src/App.tsx",
+        "grep -q 'data-orbita-gap=\"type-filter\"' apps/web/src/App.tsx",
+        "grep -q '/api/vaults' apps/web/src/api.ts",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0504"
+      ],
+      "flag": null,
+      "status": "ready",
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0506",
+      "lane": "editor",
+      "phase": "vault",
+      "title": "把本機筆記送到 Orbita",
+      "description": "新增 POST /api/notes/:id/send-to-orbita。只在 activeVault 為 local 時可用，否則 400。讀取該則本機筆記，呼叫 note_put（id 沿用本機 UUID，title、body、平坦 frontmatter 一起送）。note_put 成功之後才從本機 SQLite 刪除該筆。note_put 失敗時本機筆記必須還在。body 為空時不要呼叫刪除，回 400，說明 Orbita 不接受空正文。網頁在本機 vault 的筆記上放按鈕 data-send-to-orbita，成功後清單不再有該筆。Orbita vault 不顯示這個按鈕。測試 apps/server/test/send-to-orbita.test.ts 用假 MCP：成功時假伺服器收到 note_put 且本機 get 為 404；假伺服器回錯誤時本機筆記仍在。維持壓花紙，不要加 npm 依賴。可改 apps/server/src/app.ts、apps/server/src/vault.ts、apps/server/test/send-to-orbita.test.ts、apps/web/src/App.tsx、apps/web/src/api.ts。做完跑 ./scripts/agent-verify.sh。",
+      "acceptance": [
+        "node --experimental-strip-types --test apps/server/test/send-to-orbita.test.ts",
+        "grep -q 'data-send-to-orbita' apps/web/src/App.tsx",
+        "grep -q 'send-to-orbita' apps/server/src/app.ts",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0505"
+      ],
+      "flag": null,
+      "status": "ready",
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0701",
+      "lane": "editor",
+      "phase": "assistant",
+      "title": "助手介面與假的供應者",
+      "description": "在 packages/core/src/assistant.ts 定義 AssistantProvider.suggest，輸入 title、body、tags、notes（id 與 title），回傳 Promise，內容為 format（整理後的全文或 null）、tags（建議新增的標籤）、links（既有筆記的 title，用來做 [[連結]]）、title（建議標題或 null）。匯出 fakeAssistant，必須確定、不得打網路：每一行去掉列尾空白，全文以一個換行結尾，若與原文不同則 format 為整理後全文，否則 null；正文含「會議」且 tags 沒有會議時，建議 tags 為 [\"會議\"]，否則 []；其他筆記的標題出現在正文、且正文還沒有 [[該標題]] 時，依標題排序最多建議 3 個 links；title 為空或「未命名」、且正文有一級標題時，建議該標題文字，否則 null。匯出 applySuggestion(note, suggestion, part)，part 為 format、tags、links、title 之一，只改那一部分。links 是在正文末尾加上尚未存在的 [[標題]]。從 packages/core/src/index.ts 匯出。測試 packages/core/test/assistant.test.ts 覆蓋四種建議，以及 applySuggestion 在 part 為 links 時不改 title。不要接真的模型，不要加 npm 依賴。可改 packages/core/src/assistant.ts、packages/core/src/index.ts、packages/core/test/assistant.test.ts。做完跑 ./scripts/agent-verify.sh。",
+      "acceptance": [
+        "node --experimental-strip-types --test packages/core/test/assistant.test.ts",
+        "grep -q 'fakeAssistant' packages/core/src/index.ts",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0506"
+      ],
+      "flag": null,
+      "status": "ready",
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0702",
+      "lane": "server",
+      "phase": "assistant",
+      "title": "建議 API 不寫入筆記",
+      "description": "新增 POST /api/assistant/suggest，JSON 為 {\"id\":\"...\"}。讀取該筆記與現有筆記標題，呼叫 fakeAssistant，回傳建議。回應之後 GET 該筆記的 title、body、tags 必須與呼叫前相同。不要在這條路由呼叫 Orbita、OpenAI、Minimax 或其他網路。apps/server/src/assistant.ts 不要寫下 api.get-orbita.com、openai.com、minimax 這些字串。缺少 id 回 400。測試 apps/server/test/assistant-api.test.ts：兩則筆記，其中一則正文含另一則的標題，回應的 links 含該標題，且筆記正文不變。可改 apps/server/src/app.ts、apps/server/src/assistant.ts、apps/server/test/assistant-api.test.ts。不要加 npm 依賴。做完跑 ./scripts/agent-verify.sh。",
+      "acceptance": [
+        "node --experimental-strip-types --test apps/server/test/assistant-api.test.ts",
+        "grep -q '/api/assistant/suggest' apps/server/src/app.ts",
+        "! grep -E -q 'api.get-orbita.com|openai.com|minimax' apps/server/src/assistant.ts",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0701"
+      ],
+      "flag": null,
+      "status": "ready",
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0703",
+      "lane": "editor",
+      "phase": "assistant",
+      "title": "接受或放下助手建議",
+      "description": "書寫區加上按鈕 data-assistant-suggest，呼叫 POST /api/assistant/suggest。四種建議各自顯示，並各有 data-assistant-accept=\"format\"、tags、links、title，以及 data-assistant-dismiss。按下接受才透過既有 PATCH 寫入那一項（用 applySuggestion 的結果）。按下放下或只按下建議時，草稿不得被改寫。不要在收到回應時自動寫入。樣式沿用壓花紙，不要加漸層，不要加 npm 依賴。可改 apps/web/src/App.tsx、apps/web/src/api.ts、apps/web/src/styles.css。做完跑 ./scripts/agent-verify.sh。",
+      "acceptance": [
+        "grep -q 'data-assistant-suggest' apps/web/src/App.tsx",
+        "grep -q 'data-assistant-accept=\"format\"' apps/web/src/App.tsx",
+        "grep -q 'data-assistant-accept=\"tags\"' apps/web/src/App.tsx",
+        "grep -q 'data-assistant-accept=\"links\"' apps/web/src/App.tsx",
+        "grep -q 'data-assistant-accept=\"title\"' apps/web/src/App.tsx",
+        "grep -q 'data-assistant-dismiss' apps/web/src/App.tsx",
+        "grep -q 'applySuggestion' apps/web/src/App.tsx",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0702"
+      ],
+      "flag": null,
+      "status": "ready",
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0704",
+      "lane": "server",
+      "phase": "assistant",
+      "title": "接上 D-003 決定的模型供應者",
+      "description": "在 decisions.json 的 D-003 status 仍是 open 時，本任務維持 blocked。不要提前接真模型。決定之後才把 status 改成 ready。若決定是 A：經 Orbita 的 MCP 呼叫模型，沿用伺服器上的 ORBITA_API_KEY，不要新增模型金鑰。若 Orbita 沒有可用的完成或對話工具，在 PR 的 Orbita-side gaps 寫明缺少的工具，然後停在 needs_human，不要改走別的廠商。若決定是 B：只從伺服器環境變數讀金鑰，優先 MINIMAX_API_KEY，用 fetch 打該廠商的 HTTP API，不要加 SDK。不論 A 或 B，金鑰不得出現在瀏覽器、log 或錯誤正文。建議仍走 T-0702 的同一回應形狀，仍不自動寫入筆記。若實作必須新增 npm 依賴，不要安裝，把套件名寫進 PR 給創辦人，並把本任務改成 needs_human。測試用假的 HTTP，不斷言真的模型。可改 apps/server/src/assistant.ts、apps/server/test/assistant-provider.test.ts。做完跑 ./scripts/agent-verify.sh。",
+      "acceptance": [
+        "node --experimental-strip-types --test apps/server/test/assistant-provider.test.ts",
+        "! grep -R -q 'ORBITA_API_KEY' apps/web/src",
+        "! grep -R -q 'MINIMAX_API_KEY' apps/web/src",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0703"
+      ],
+      "flag": null,
+      "status": "blocked",
       "retries": 0,
       "feedback": []
     }

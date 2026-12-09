@@ -5,12 +5,20 @@
       "title": "question",
       "type": "product-direction | contract | compliance",
       "context": "why human input is needed",
-      "options": [{ "id": "A", "label": "...", "implication": "..." }],
+      "options": [
+        {
+          "id": "A",
+          "label": "...",
+          "implication": "..."
+        }
+      ],
       "recommendation": "option + why",
       "default_if_silent": "A or null",
       "opened_at": "YYYY-MM-DD",
       "sla_days": 3,
-      "unblocks": ["T-0002"],
+      "unblocks": [
+        "T-0002"
+      ],
       "status": "open | decided",
       "decided_option": null,
       "decided_note": null
@@ -68,7 +76,35 @@
       "unblocks": [],
       "status": "decided",
       "decided_option": "B",
-      "decided_note": "2026-12-09 創辦人 Jacky 決定方向 B。文章與知識住在 Orbita（所有 AI 的單一資料庫）。MyNote 用有範圍的 Orbita API key，經 storage adapter 檢視與編輯那些文章。快速便條留在本機 SQLite。一個「送到 Orbita」動作把本機筆記搬進 Orbita。Orbita 端 API 尚未就緒，所以 E-05 維持 proposed，不要拆任務。"
+      "decided_note": "2026-12-09 創辦人 Jacky 決定方向 B。文章與知識住在 Orbita（所有 AI 的單一資料庫）。MyNote 用有範圍的 Orbita API key，經 storage adapter 檢視與編輯那些文章。快速便條留在本機 SQLite。一個「送到 Orbita」動作把本機筆記搬進 Orbita。同日補充：E-05 改為 approved，做成暫時性的多 vault，可以拆任務。本機 vault 仍是自己的 SQLite。Orbita vault 經 https://api.get-orbita.com/v1/mcp 的 note_list、note_get、note_search、note_put、note_link 讀寫，金鑰只在伺服器環境變數 ORBITA_API_KEY。邊界收在一個 storage adapter。工具缺少的篩選與分頁記在 Orbita-side gaps，不要用爬頁補。"
+    },
+    {
+      "id": "D-003",
+      "title": "簡單 AI 助手的模型從哪裡呼叫",
+      "type": "product-direction",
+      "context": "E-07 要做自動整理、自動標籤、自動連結與自動標題，而且只能先給建議。模型要花預算，也可能要一把新金鑰。2026-12-09 創辦人尚未選擇來源。T-0701 到 T-0703 用假的供應者，不依賴本決定。本決定 status 仍是 open 時，T-0704 維持 blocked。決定之後把 T-0704 改成 ready，不要提前接真模型。",
+      "options": [
+        {
+          "id": "A",
+          "label": "經 Orbita 呼叫模型",
+          "implication": "共用 Orbita 的預算，MyNote 不新增模型金鑰。若 Orbita 沒有對應工具，記在 Orbita-side gaps，不要另外申請金鑰來繞過。"
+        },
+        {
+          "id": "B",
+          "label": "MyNote 自己持有便宜模型的金鑰",
+          "implication": "多一把金鑰與一份帳單。金鑰只放伺服器環境變數，不進瀏覽器。優先沿用既有的 MINIMAX_API_KEY。不要為了 SDK 加 npm 依賴；若一定要新依賴，在 PR 向創辦人註明並停在 needs_human。"
+        }
+      ],
+      "recommendation": "A",
+      "default_if_silent": null,
+      "opened_at": "2026-12-09",
+      "sla_days": 14,
+      "unblocks": [
+        "T-0704"
+      ],
+      "status": "open",
+      "decided_option": null,
+      "decided_note": null
     }
   ]
 }
