@@ -9,7 +9,7 @@
 | 方法 | 路徑 | 說明 |
 |------|------|------|
 | GET | `/api/health` | `{ ok, notes }` |
-| GET | `/api/notes?q=&tag=&archived=1` | 摘要清單 |
+| GET | `/api/notes?q=&tag=&archived=1` | 摘要清單。`q` 走 FTS5，每筆有 `snippet`；少於三個字時改用包含比對 |
 | POST | `/api/notes` | 建立。可帶 `title` `body` `columnKey` `paper` `tags` |
 | GET | `/api/notes/:id` | 含內文、連結、反向連結 |
 | PATCH | `/api/notes/:id` | 部分更新。建議帶 `expectedUpdatedAt` |
@@ -48,8 +48,11 @@ mynote link remove <linkId>
 mynote export --out 資料夾
 mynote import <檔案...> | --dir 資料夾
 mynote agent edit <id>
+mynote mcp
 mynote settings get
 mynote settings set agentCommand --value "<指令>"
 ```
 
 匯出的 Markdown 以 `---` front matter 保存 id、標題、欄位、紙色、標籤與手動連結。`wikilink` 不寫進檔案，匯入時依內文重算。
+
+`mynote mcp` 在 stdin/stdout 上講一行一則的 JSON-RPC。工具有 `list_notes`、`get_note`、`create_note`、`update_note`。記錄寫到 stderr，不寫到 stdout。
