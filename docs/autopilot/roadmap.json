@@ -108,7 +108,7 @@
     {
       "id": "E-07",
       "title": "簡單 AI 助手",
-      "goal": "自動整理 Markdown、自動標籤、自動建議連到既有筆記的 [[連結]]、自動標題。一律先給建議，使用者接受才寫入，禁止默默改寫。模型從哪裡來是 D-003，尚未決定。T-0701 到 T-0703 只用假的供應者。T-0704 在 D-003 決定前維持 blocked。",
+      "goal": "自動整理 Markdown、自動標籤、自動建議連到既有筆記的 [[連結]]、自動標題。一律先給建議，使用者接受才寫入，禁止默默改寫。D-003 已定方案 A：經 Orbita MCP assist_complete 呼叫模型。T-0701 到 T-0703 用假的供應者；T-0704 接上真供應者，供應者藏在 assistant 介面背後。",
       "status": "approved",
       "phase": "assistant",
       "decomposes_into": [
@@ -120,7 +120,7 @@
       "decisions": [
         "D-003"
       ],
-      "notes": "2026-12-09 創辦人核准。建議是 A：經 Orbita 呼叫，一份預算、不新增金鑰。B：MyNote 自己持有便宜模型金鑰。不要在 D-003 仍 open 時接真模型。不要為了 SDK 加 npm 依賴；若一定要，T-0704 停在 needs_human 並在 PR 註明。維持壓花紙。不要碰 E-03。Maker 在 E-05 之後才做本史詩。"
+      "notes": "2026-12-09 創辦人核准。同日 D-003 決定 A：經 Orbita MCP assist_complete（https://api.get-orbita.com/v1/mcp，伺服器 ORBITA_API_KEY），一份預算、不新增模型金鑰；日後若需獨立模型，仍保持 provider 在 assistant 介面背後。T-0704 已 ready；實作前確認 jackyckma/orbita 已合併 assist_complete，驗收含 mock MCP 測試。不要為了 SDK 加 npm 依賴；若一定要，T-0704 停在 needs_human 並在 PR 註明。維持壓花紙。不要碰 E-03。Maker 在 E-05 之後才做本史詩。"
     }
   ]
 }

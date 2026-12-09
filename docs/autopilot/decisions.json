@@ -102,9 +102,9 @@
       "unblocks": [
         "T-0704"
       ],
-      "status": "open",
-      "decided_option": null,
-      "decided_note": null
+      "status": "decided",
+      "decided_option": "A",
+      "decided_note": "2026-12-09 創辦人 Jacky 選方案 A：MyNote 的 AI 助手經 Orbita 呼叫模型，一份預算、不新增模型金鑰。目前即採此架構。日後 MyNote 若需獨立模型，仍應把實際供應者藏在 assistant 介面背後，不要讓上層依賴 Orbita 細節。同日把 T-0704 改為 ready。"
     }
   ]
 }

@@ -582,10 +582,11 @@
       "id": "T-0704",
       "lane": "server",
       "phase": "assistant",
-      "title": "接上 D-003 決定的模型供應者",
-      "description": "在 decisions.json 的 D-003 status 仍是 open 時，本任務維持 blocked。不要提前接真模型。決定之後才把 status 改成 ready。若決定是 A：經 Orbita 的 MCP 呼叫模型，沿用伺服器上的 ORBITA_API_KEY，不要新增模型金鑰。若 Orbita 沒有可用的完成或對話工具，在 PR 的 Orbita-side gaps 寫明缺少的工具，然後停在 needs_human，不要改走別的廠商。若決定是 B：只從伺服器環境變數讀金鑰，優先 MINIMAX_API_KEY，用 fetch 打該廠商的 HTTP API，不要加 SDK。不論 A 或 B，金鑰不得出現在瀏覽器、log 或錯誤正文。建議仍走 T-0702 的同一回應形狀，仍不自動寫入筆記。若實作必須新增 npm 依賴，不要安裝，把套件名寫進 PR 給創辦人，並把本任務改成 needs_human。測試用假的 HTTP，不斷言真的模型。可改 apps/server/src/assistant.ts、apps/server/test/assistant-provider.test.ts。做完跑 ./scripts/agent-verify.sh。",
+      "title": "Orbita MCP assist_complete 作為模型供應者（D-003 A）",
+      "description": "D-003 已決定方案 A。把 POST /api/assistant/suggest 從 fakeAssistant 改為經 assistant 介面背後的 orbitaAssistant provider 呼叫 Orbita MCP。端點 https://api.get-orbita.com/v1/mcp，只用伺服器環境變數 ORBITA_API_KEY（與 Orbita vault 同一把金鑰），絕不傳到瀏覽器。工具名 assist_complete，輸入 task（format | tags | links | title）、text、context、caller=\"mynote\"，回傳與 T-0701 相同形狀的結構化建議。仍不自動寫入筆記，回應形狀與 T-0702 一致。上層只依賴 assistant provider 介面，不要讓路由直接綁死 Orbita。實作前先查 jackyckma/orbita 的 main 是否已合併 assist_complete；尚未合併時不要在 CI 或本機打 live MCP，改在 PR 註明等待 Orbita，並用 mock 完成測試。若 Orbita 上線後仍缺此工具，在 PR 的 Orbita-side gaps 列出，停在 needs_human，不要改走 B 或其他廠商。金鑰不得出現在瀏覽器、log 或錯誤正文。不要加 npm 依賴；若實作覺得必須新增依賴，不要安裝，寫進 PR 並改 needs_human。可改 apps/server/src/assistant.ts、apps/server/test/assistant-provider.test.ts。做完跑 ./scripts/agent-verify.sh。",
       "acceptance": [
         "node --experimental-strip-types --test apps/server/test/assistant-provider.test.ts",
+        "grep -q assist_complete apps/server/src/assistant.ts",
         "! grep -R -q 'ORBITA_API_KEY' apps/web/src",
         "! grep -R -q 'MINIMAX_API_KEY' apps/web/src",
         "./scripts/agent-verify.sh"
@@ -594,7 +595,7 @@
         "T-0703"
       ],
       "flag": null,
-      "status": "blocked",
+      "status": "ready",
       "retries": 0,
       "feedback": []
     }
