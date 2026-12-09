@@ -43,6 +43,32 @@
       "status": "open",
       "decided_option": null,
       "decided_note": null
+    },
+    {
+      "id": "D-002",
+      "title": "文章與知識放在 Orbita 還是 MyNote",
+      "type": "product-direction",
+      "context": "MyNote 將會保存很多文章。若每套 AI 各留一份，知識庫會裂開。2026-12-09 要決定文章的單一資料庫在哪裡。",
+      "options": [
+        {
+          "id": "A",
+          "label": "文章只存在 MyNote 的 SQLite",
+          "implication": "MyNote 自己就是文章庫。其他 AI 無法共用同一份資料。"
+        },
+        {
+          "id": "B",
+          "label": "Orbita 是文章與知識的資料來源，MyNote 當檢視與編輯器",
+          "implication": "用有範圍的 Orbita API key 與 storage adapter 讀寫文章。快速便條留在本機 SQLite。本機筆記可用「送到 Orbita」搬過去。"
+        }
+      ],
+      "recommendation": "B",
+      "default_if_silent": null,
+      "opened_at": "2026-12-09",
+      "sla_days": 14,
+      "unblocks": [],
+      "status": "decided",
+      "decided_option": "B",
+      "decided_note": "2026-12-09 創辦人 Jacky 決定方向 B。文章與知識住在 Orbita（所有 AI 的單一資料庫）。MyNote 用有範圍的 Orbita API key，經 storage adapter 檢視與編輯那些文章。快速便條留在本機 SQLite。一個「送到 Orbita」動作把本機筆記搬進 Orbita。Orbita 端 API 尚未就緒，所以 E-05 維持 proposed，不要拆任務。"
     }
   ]
 }

@@ -42,6 +42,26 @@
       "decomposes_into": [],
       "decisions": [],
       "notes": "尚未核准。需要能編過 Tauri 的環境後再拆任務。不要在 Linux Cloud Agent 上假裝安裝檔已完成。"
+    },
+    {
+      "id": "E-04",
+      "title": "可編輯的文章 metadata",
+      "goal": "每則筆記有可選、可改的 metadata：kind（note | article）、url、source（網站名，由 url 推出但仍可改）、author、published_on（日期）、saved_on（日期，預設為建立日，可改）、read_status（unread | reading | done）。編輯器上方有可收合的 metadata 面板，日期用原生 date input。側欄可依 kind、read_status、source、標籤篩選，並依 saved_on 或 published_on 排序。這些欄位以同名字鍵進出 Markdown front matter。GET /api/notes 接受新篩選，PATCH 接受這些欄位。",
+      "status": "approved",
+      "phase": "metadata",
+      "decomposes_into": ["T-0401", "T-0402", "T-0403", "T-0404", "T-0405"],
+      "decisions": [],
+      "notes": "2026-12-09 創辦人核准。維持壓花紙視覺，不要加 npm 依賴，不要換資料庫。front matter 鍵名必須正好是 kind、url、source、author、published_on、saved_on、read_status，之後會一對一對到 Orbita。既有筆記預設 kind=note、read_status=unread、saved_on 為建立日（UTC，YYYY-MM-DD）。空的 url、source、author、published_on 留空。不要改 E-03，不要實作 E-05。"
+    },
+    {
+      "id": "E-05",
+      "title": "Orbita 作為資料來源（方向 B）",
+      "goal": "文章與知識住在 Orbita，作為所有 AI 的單一資料庫。MyNote 用有範圍的 Orbita API key，經 storage adapter 檢視與編輯那些內容。快速便條留在本機 SQLite。一個「送到 Orbita」動作把本機筆記搬進 Orbita。",
+      "status": "proposed",
+      "phase": "source",
+      "decomposes_into": [],
+      "decisions": ["D-002"],
+      "notes": "2026-12-09 創辦人已選方向 B（見 D-002），但本史詩尚未核准：Orbita 端 API 還沒好。不要拆任務、不要接真的 Orbita、不要把便條資料庫換掉。核准之後才做 adapter、本機便條與「送到 Orbita」。"
     }
   ]
 }
