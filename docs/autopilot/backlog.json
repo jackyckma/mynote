@@ -100,9 +100,15 @@
       ],
       "deps": [],
       "flag": null,
-      "status": "in_progress",
+      "status": "in_review",
       "retries": 0,
-      "feedback": []
+      "feedback": [
+        {
+          "at": "2026-12-09T19:09:00.000Z",
+          "by": "maker",
+          "message": "PR https://github.com/jackyckma/mynote/pull/5 opened; agent-verify green."
+        }
+      ]
     },
     {
       "id": "T-0402",
