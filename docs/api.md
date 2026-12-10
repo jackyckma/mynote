@@ -1,6 +1,6 @@
 # API 與 CLI
 
-**Last updated:** 2026-12-03
+**Last updated:** 2026-12-10
 
 基底路徑 `/api`。若設定了 `MYNOTE_TOKEN`，每個請求都要 `Authorization: Bearer <token>`。預檢 `OPTIONS` 不檢查 token。
 
@@ -9,8 +9,8 @@
 | 方法 | 路徑 | 說明 |
 |------|------|------|
 | GET | `/api/health` | `{ ok, notes }` |
-| GET | `/api/notes?q=&tag=&archived=1` | 摘要清單。`q` 走 FTS5，每筆有 `snippet`；少於三個字時改用包含比對 |
-| POST | `/api/notes` | 建立。可帶 `title` `body` `columnKey` `paper` `tags` |
+| GET | `/api/notes?q=&tag=&kind=&archived=1` | 摘要清單。`q` 走 FTS5，每筆有 `snippet`；少於三個字時改用包含比對。`kind` 精確比對筆記類型（`note` `article` `knowledge` `task`），省略或空白則不篩；未知 `kind` 回 400 |
+| POST | `/api/notes` | 建立。可帶 `title` `body` `columnKey` `paper` `tags` 與 metadata 欄位（見下） |
 | GET | `/api/notes/:id` | 含內文、連結、反向連結 |
 | PATCH | `/api/notes/:id` | 部分更新。建議帶 `expectedUpdatedAt` |
 | DELETE | `/api/notes/:id` | 刪除 |
@@ -27,6 +27,26 @@
 | POST | `/api/agent/edit` | `{ id }`。使用已存的指令，不接受呼叫端傳入命令 |
 
 欄位 `columnKey`：`inbox` `now` `later` `done`。紙色 `paper`：`cream` `blush` `sage` `mist` `butter`。
+
+筆記 API 的 JSON 一律 **camelCase**；匯出 Markdown 的 front matter 用下列鍵名對應：
+
+| JSON（回應與 PATCH/POST） | front matter |
+|---------------------------|--------------|
+| `kind` | `kind` |
+| `url` | `url` |
+| `source` | `source` |
+| `author` | `author` |
+| `publishedOn` | `published_on` |
+| `savedOn` | `saved_on` |
+| `readStatus` | `read_status` |
+| `dueOn` | `due_on` |
+| `status` | `status` |
+| `priority` | `priority` |
+| `topic` | `topic` |
+| `sourceUrl` | `source_url` |
+| `confidence` | `confidence` |
+
+`readStatus` 為 `unread` `reading` `done`。PATCH 只更新有送出的欄位；省略的 metadata 維持原值。
 
 衝突時 HTTP 409，本體 `{ error }`。代理寫回前若筆記版本已變，不會覆蓋，並在錯誤訊息留下暫存 Markdown 的路徑。
 

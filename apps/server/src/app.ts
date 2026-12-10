@@ -1,4 +1,4 @@
-import { buildStoredZip } from "@mynote/core";
+import { buildStoredZip, isKind, type NoteKind } from "@mynote/core";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
@@ -46,7 +46,14 @@ export function createApp(store: NoteStore, options: { token?: string | null } =
 
   app.get("/api/notes", (c) => {
     const archived = c.req.query("archived") === "1";
-    return c.json(store.list({ q: c.req.query("q"), tag: c.req.query("tag"), archived }));
+    const kindRaw = c.req.query("kind")?.trim() ?? "";
+    if (kindRaw && !isKind(kindRaw)) throw new StoreError(400, "筆記類型不正確");
+    return c.json(store.list({
+      q: c.req.query("q"),
+      tag: c.req.query("tag"),
+      archived,
+      kind: kindRaw ? (kindRaw as NoteKind) : undefined,
+    }));
   });
 
   app.post("/api/notes", async (c) => {
