@@ -304,9 +304,10 @@ export class NoteStore {
     `).run(key, value);
   }
 
-  list(query: { q?: string; tag?: string; archived?: boolean } = {}): NoteSummary[] {
+  list(query: { q?: string; tag?: string; archived?: boolean; kind?: NoteKind } = {}): NoteSummary[] {
     const q = query.q?.trim() ?? "";
     const tag = query.tag?.trim() ?? "";
+    const kind = query.kind ?? "";
     const snippets = q ? this.ftsSnippets(q) : new Map<string, string>();
     const useFts = snippets.size > 0;
     const rows = useFts
@@ -318,8 +319,9 @@ export class NoteStore {
           WHERE (? = 1 OR n.archived = 0)
             AND n.id IN (${[...snippets.keys()].map(() => "?").join(", ")})
             AND (? = '' OR t.name = ?)
+            AND (? = '' OR n.kind = ?)
           ORDER BY n.pinned DESC, n.updated_at DESC
-        `).all(query.archived ? 1 : 0, ...snippets.keys(), tag, tag) as unknown as NoteRow[]
+        `).all(query.archived ? 1 : 0, ...snippets.keys(), tag, tag, kind, kind) as unknown as NoteRow[]
       : this.db.prepare(`
           SELECT DISTINCT n.*
           FROM notes n
@@ -328,8 +330,9 @@ export class NoteStore {
           WHERE (? = 1 OR n.archived = 0)
             AND (? = '' OR n.title LIKE ? ESCAPE '\\' OR n.body LIKE ? ESCAPE '\\')
             AND (? = '' OR t.name = ?)
+            AND (? = '' OR n.kind = ?)
           ORDER BY n.pinned DESC, n.updated_at DESC
-        `).all(query.archived ? 1 : 0, q, likePattern(q), likePattern(q), tag, tag) as unknown as NoteRow[];
+        `).all(query.archived ? 1 : 0, q, likePattern(q), likePattern(q), tag, tag, kind, kind) as unknown as NoteRow[];
     return rows.map((row) => this.summarize(row, snippets.get(row.id) || (q ? plainSnippet(row.title, row.body, q) : "")));
   }
 
