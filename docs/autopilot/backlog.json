@@ -177,9 +177,15 @@
         "T-0402"
       ],
       "flag": null,
-      "status": "in_progress",
+      "status": "in_review",
       "retries": 0,
-      "feedback": []
+      "feedback": [
+        {
+          "at": "2026-12-10T19:12:00.000Z",
+          "by": "maker",
+          "message": "PR https://github.com/jackyckma/mynote/pull/10 opened; agent-verify green."
+        }
+      ]
     },
     {
       "id": "T-0404",
