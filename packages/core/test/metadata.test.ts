@@ -17,6 +17,8 @@ test("deriveSource is empty for blank or invalid URLs", () => {
 test("isKind and isReadStatus accept only known values", () => {
   assert.equal(isKind("note"), true);
   assert.equal(isKind("article"), true);
+  assert.equal(isKind("knowledge"), true);
+  assert.equal(isKind("task"), true);
   assert.equal(isKind("blog"), false);
 
   assert.equal(isReadStatus("unread"), true);

@@ -25,12 +25,9 @@ export function isPaper(value: string): value is PaperKey {
   return PAPERS.some((paper) => paper.key === value);
 }
 
-export type NoteKind = "note" | "article";
-export type ReadStatus = "unread" | "reading" | "done";
+export { isKind, NOTE_TYPES, type NoteKind } from "@mynote/core/note-types";
 
-export function isKind(value: string): value is NoteKind {
-  return value === "note" || value === "article";
-}
+export type ReadStatus = "unread" | "reading" | "done";
 
 export function isReadStatus(value: string): value is ReadStatus {
   return value === "unread" || value === "reading" || value === "done";
