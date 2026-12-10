@@ -61,6 +61,12 @@ export interface NoteSummary {
   publishedOn: string | null;
   savedOn: string;
   readStatus: ReadStatus;
+  dueOn: string | null;
+  status: string | null;
+  priority: string | null;
+  topic: string | null;
+  sourceUrl: string | null;
+  confidence: string | null;
   tags: string[];
   snippet: string;
 }
@@ -91,6 +97,12 @@ export interface NotePatch {
   publishedOn?: string | null;
   savedOn?: string | null;
   readStatus?: ReadStatus;
+  dueOn?: string | null;
+  status?: string | null;
+  priority?: string | null;
+  topic?: string | null;
+  sourceUrl?: string | null;
+  confidence?: string | null;
 }
 
 export interface ExportedFile {
@@ -120,6 +132,12 @@ interface NoteRow {
   published_on: string | null;
   saved_on: string | null;
   read_status: string;
+  due_on: string | null;
+  status: string | null;
+  priority: string | null;
+  topic: string | null;
+  source_url: string | null;
+  confidence: string | null;
 }
 
 const SEED = [
@@ -350,6 +368,12 @@ export class NoteStore {
     publishedOn?: string | null;
     savedOn?: string | null;
     readStatus?: ReadStatus;
+    dueOn?: string | null;
+    status?: string | null;
+    priority?: string | null;
+    topic?: string | null;
+    sourceUrl?: string | null;
+    confidence?: string | null;
   }): NoteDetail {
     const now = new Date().toISOString();
     const id = cleanId(input.id) ?? randomUUID();
@@ -369,15 +393,22 @@ export class NoteStore {
     const url = nullableStoredText(input.url);
     const author = nullableStoredText(input.author);
     const publishedOn = resolveOptionalDate(input.publishedOn, "發佈日期");
+    const dueOn = resolveOptionalDate(input.dueOn, "到期日");
     const source = resolveSourceForCreate(input, url);
+    const status = nullableStoredText(input.status);
+    const priority = nullableStoredText(input.priority);
+    const topic = nullableStoredText(input.topic);
+    const sourceUrl = nullableStoredText(input.sourceUrl);
+    const confidence = nullableStoredText(input.confidence);
     const sort = this.nextSort(columnKey);
     this.transaction(() => {
       this.db.prepare(`
         INSERT INTO notes (
           id, title, body, column_key, paper, pinned, archived,
           pos_x, pos_y, width, height, sort_order, created_at, updated_at,
-          kind, url, source, author, published_on, saved_on, read_status
-        ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          kind, url, source, author, published_on, saved_on, read_status,
+          due_on, status, priority, topic, source_url, confidence
+        ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         id,
         title,
@@ -397,6 +428,12 @@ export class NoteStore {
         publishedOn,
         savedOn,
         readStatus,
+        dueOn,
+        status,
+        priority,
+        topic,
+        sourceUrl,
+        confidence,
       );
       this.replaceTags(id, input.tags ?? []);
       this.syncWikilinks(id, body, now);
@@ -429,12 +466,19 @@ export class NoteStore {
       : resolveOptionalDate(patch.publishedOn, "發佈日期");
     const savedOn = resolveSavedOnForUpdate(patch.savedOn, current, savedOnFromCreatedAt(current.created_at));
     const source = resolveSourceForUpdate(patch, current, url);
+    const dueOn = patch.dueOn === undefined ? current.due_on : resolveOptionalDate(patch.dueOn, "到期日");
+    const status = patch.status === undefined ? current.status : nullableStoredText(patch.status);
+    const priority = patch.priority === undefined ? current.priority : nullableStoredText(patch.priority);
+    const topic = patch.topic === undefined ? current.topic : nullableStoredText(patch.topic);
+    const sourceUrl = patch.sourceUrl === undefined ? current.source_url : nullableStoredText(patch.sourceUrl);
+    const confidence = patch.confidence === undefined ? current.confidence : nullableStoredText(patch.confidence);
     this.transaction(() => {
       this.db.prepare(`
         UPDATE notes SET
           title = ?, body = ?, column_key = ?, paper = ?, pinned = ?, archived = ?,
           pos_x = ?, pos_y = ?, width = ?, height = ?, sort_order = ?, updated_at = ?,
-          kind = ?, url = ?, source = ?, author = ?, published_on = ?, saved_on = ?, read_status = ?
+          kind = ?, url = ?, source = ?, author = ?, published_on = ?, saved_on = ?, read_status = ?,
+          due_on = ?, status = ?, priority = ?, topic = ?, source_url = ?, confidence = ?
         WHERE id = ?
       `).run(
         title,
@@ -456,6 +500,12 @@ export class NoteStore {
         publishedOn,
         savedOn,
         readStatus,
+        dueOn,
+        status,
+        priority,
+        topic,
+        sourceUrl,
+        confidence,
         id,
       );
       if (patch.body !== undefined) this.syncWikilinks(id, body, now);
@@ -657,6 +707,12 @@ export class NoteStore {
       publishedOn: row.published_on,
       savedOn: row.saved_on ?? savedOnFromCreatedAt(row.created_at),
       readStatus: isReadStatus(row.read_status) ? row.read_status : "unread",
+      dueOn: row.due_on ?? null,
+      status: row.status ?? null,
+      priority: row.priority ?? null,
+      topic: row.topic ?? null,
+      sourceUrl: row.source_url ?? null,
+      confidence: row.confidence ?? null,
       tags: this.tagsOf(row.id),
     };
   }
@@ -848,6 +904,12 @@ function migrateNoteMetadataColumns(db: DatabaseSync): void {
   tryAlterColumn(db, "ALTER TABLE notes ADD COLUMN published_on TEXT");
   tryAlterColumn(db, "ALTER TABLE notes ADD COLUMN saved_on TEXT");
   tryAlterColumn(db, "ALTER TABLE notes ADD COLUMN read_status TEXT NOT NULL DEFAULT 'unread'");
+  tryAlterColumn(db, "ALTER TABLE notes ADD COLUMN due_on TEXT");
+  tryAlterColumn(db, "ALTER TABLE notes ADD COLUMN status TEXT");
+  tryAlterColumn(db, "ALTER TABLE notes ADD COLUMN priority TEXT");
+  tryAlterColumn(db, "ALTER TABLE notes ADD COLUMN topic TEXT");
+  tryAlterColumn(db, "ALTER TABLE notes ADD COLUMN source_url TEXT");
+  tryAlterColumn(db, "ALTER TABLE notes ADD COLUMN confidence TEXT");
   db.exec(`
     UPDATE notes SET kind = 'note' WHERE kind IS NULL OR trim(kind) = '';
     UPDATE notes SET read_status = 'unread' WHERE read_status IS NULL OR trim(read_status) = '';
