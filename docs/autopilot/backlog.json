@@ -213,13 +213,18 @@
         "T-0403"
       ],
       "flag": null,
-      "status": "in_review",
+      "status": "done",
       "retries": 0,
       "feedback": [
         {
           "at": "2026-12-11T07:08:00.000Z",
           "by": "maker",
           "message": "PR https://github.com/jackyckma/mynote/pull/11 opened; agent-verify green."
+        },
+        {
+          "at": "2026-12-11T08:04:31.000Z",
+          "by": "checker",
+          "message": "PR #11 merged after verify-all green."
         }
       ]
     },

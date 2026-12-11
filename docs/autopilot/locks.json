@@ -1,11 +1,4 @@
 {
   "_doc": "Task lease lock on main. Maker writes lock + in_progress on main BEFORE branching. Checker clears on merge or bounce.",
-  "locks": {
-    "T-0404": {
-      "by": "maker",
-      "since": "2026-12-11T07:05:29.000Z",
-      "branch": "cursor/T-0404-metadata-panel",
-      "pr": "https://github.com/jackyckma/mynote/pull/11"
-    }
-  }
+  "locks": {}
 }
