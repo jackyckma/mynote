@@ -443,7 +443,7 @@ function WritePane({
           <input className="title-input" value={note.title} aria-label="標題" onChange={(event) => edit({ title: event.target.value })} />
           <div className="mode-switch" role="group" aria-label="Markdown 模式">
             {(["source", "split", "preview"] as const).map((item) => (
-              <button key={item} className={mode === item ? "is-on" : ""} onClick={() => onMode(item)}>
+              <button key={item} type="button" data-mode={item} className={mode === item ? "is-on" : ""} onClick={() => onMode(item)}>
                 {item === "source" ? "來源" : item === "split" ? "並排" : "預覽"}
               </button>
             ))}

@@ -193,10 +193,26 @@ button { cursor: pointer; }
 .task-row .is-done { text-decoration: line-through; color: #6a5646; }
 .mermaid-sheet { margin: 12px 0 20px; padding: 8px; overflow: auto; }
 .meta { padding: 18px 14px 24px; display: grid; align-content: start; gap: 14px; font-size: 14px; }
-.meta label, .meta form, .meta > div { display: grid; gap: 6px; }
-.swatches { display: flex; gap: 8px; }
-.swatches button { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(44, 33, 24, 0.25); padding: 0; }
-.swatches button.is-on { outline: 2px solid #2c2118; }
+.meta label:not(.archive-toggle), .meta form, .meta > div:not(.swatches):not(.meta-actions) { display: grid; gap: 6px; }
+.meta .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.meta .swatches button {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid rgba(44, 33, 24, 0.42);
+  padding: 0;
+  background: var(--paper, #fbf6ee);
+  color: inherit;
+  flex-shrink: 0;
+}
+.meta .swatches button.is-on { outline: 2px solid #2c2118; outline-offset: 1px; }
+.meta .archive-toggle { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 0; }
+.meta input[type="checkbox"] { width: auto; accent-color: #8d3b45; }
+.meta .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.meta .meta-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.meta .link-add { display: flex; gap: 8px; align-items: center; }
+.meta .link-add select { flex: 1; min-width: 0; }
+.meta .link-add button { flex: 0 0 auto; width: auto; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .link-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .link-list li { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
@@ -258,6 +274,10 @@ code { font-family: "Fragment Mono", monospace; font-size: 0.92em; }
 @media (max-width: 900px) {
   .stage, .write-layout, .kanban { grid-template-columns: 1fr; height: auto; }
   .topbar { flex-wrap: wrap; }
+  .sheet-toolbar { flex-wrap: wrap; row-gap: 8px; }
+  .sheet-toolbar .title-input { flex-basis: 100%; width: 100%; }
+  .sheet-toolbar .save-state { margin-left: 0; }
+  .sheet-toolbar .mode-switch button[data-mode="split"] { display: none; }
   .editor-grid.is-split { grid-template-columns: 1fr; }
   .source { min-height: 240px; border-right: 0; border-bottom: 1px solid rgba(44, 33, 24, 0.08); }
   .desk { height: auto !important; display: grid; gap: 12px; padding: 12px; }
