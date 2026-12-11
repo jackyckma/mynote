@@ -243,9 +243,15 @@
         "T-0404"
       ],
       "flag": null,
-      "status": "in_progress",
+      "status": "in_review",
       "retries": 0,
-      "feedback": []
+      "feedback": [
+        {
+          "at": "2026-12-11T19:10:00.000Z",
+          "by": "maker",
+          "message": "PR #13 opened; metadata front matter round-trip + store import/export"
+        }
+      ]
     },
     {
       "id": "T-0406",
