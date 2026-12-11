@@ -1,6 +1,6 @@
-import { COLUMNS, PAPERS, expandSlashLine, exportFilename, filterCommands, paperTilt, serializeNoteFile, setTaskDone, type ColumnKey, type PaperKey } from "@mynote/core";
+import { COLUMNS, NOTE_TYPES, PAPERS, expandSlashLine, exportFilename, filterCommands, paperTilt, serializeNoteFile, setTaskDone, type ColumnKey, type NoteKind, type PaperKey, type ReadStatus } from "@mynote/core";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { api, downloadExport, downloadNoteFile, openSticky, type NoteDetail, type NoteSummary } from "./api";
+import { api, downloadExport, downloadNoteFile, openSticky, type NoteDetail, type NotePatch, type NoteSummary } from "./api";
 import { useDraftSaver } from "./draft";
 import { NoteBody } from "./rich";
 
@@ -179,6 +179,179 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
   );
 }
 
+type MetadataField =
+  | "url"
+  | "source"
+  | "author"
+  | "published_on"
+  | "saved_on"
+  | "read_status"
+  | "topic"
+  | "source_url"
+  | "confidence"
+  | "due_on"
+  | "status"
+  | "priority";
+
+function metadataFieldLabel(field: MetadataField): string {
+  const labels: Record<MetadataField, string> = {
+    url: "連結",
+    source: "來源",
+    author: "作者",
+    published_on: "發佈日",
+    saved_on: "收藏日",
+    read_status: "閱讀狀態",
+    topic: "主題",
+    source_url: "來源網址",
+    confidence: "信心",
+    due_on: "到期日",
+    status: "狀態",
+    priority: "優先度",
+  };
+  return labels[field];
+}
+
+function metadataFieldValue(note: NoteDetail, field: MetadataField): string {
+  switch (field) {
+    case "url": return note.url ?? "";
+    case "source": return note.source ?? "";
+    case "author": return note.author ?? "";
+    case "published_on": return note.publishedOn ?? "";
+    case "saved_on": return note.savedOn ?? "";
+    case "read_status": return note.readStatus;
+    case "topic": return note.topic ?? "";
+    case "source_url": return note.sourceUrl ?? "";
+    case "confidence": return note.confidence ?? "";
+    case "due_on": return note.dueOn ?? "";
+    case "status": return note.status ?? "";
+    case "priority": return note.priority ?? "";
+  }
+}
+
+function metadataPatchForField(field: MetadataField, raw: string): NotePatch {
+  const empty = raw.trim() === "" ? null : raw;
+  switch (field) {
+    case "url": return { url: empty };
+    case "source": return { source: empty };
+    case "author": return { author: empty };
+    case "published_on": return { publishedOn: empty };
+    case "saved_on": return { savedOn: empty };
+    case "read_status": return { readStatus: raw as ReadStatus };
+    case "topic": return { topic: empty };
+    case "source_url": return { sourceUrl: empty };
+    case "confidence": return { confidence: empty };
+    case "due_on": return { dueOn: empty };
+    case "status": return { status: empty };
+    case "priority": return { priority: empty };
+  }
+}
+
+function MetadataPanel({
+  note,
+  onPatch,
+}: {
+  note: NoteDetail;
+  onPatch: (patch: NotePatch) => Promise<boolean>;
+}) {
+  const kind = note.kind ?? "note";
+  const typeDef = NOTE_TYPES.find((entry) => entry.id === kind) ?? NOTE_TYPES[0];
+  const fields = typeDef.fields as readonly MetadataField[];
+
+  return (
+    <details className="metadata-panel" data-metadata-panel>
+      <summary>類型與欄位</summary>
+      <div className="metadata-fields">
+        <label>
+          類型
+          <select
+            value={kind}
+            onChange={(event) => {
+              const next = event.target.value as NoteKind;
+              if (next === kind) return;
+              void onPatch({ kind: next });
+            }}
+          >
+            {NOTE_TYPES.map((entry) => (
+              <option key={entry.id} value={entry.id}>{entry.label}</option>
+            ))}
+          </select>
+        </label>
+        {fields.map((field) => {
+          const value = metadataFieldValue(note, field);
+          const label = metadataFieldLabel(field);
+          if (field === "read_status") {
+            return (
+              <label key={field}>
+                {label}
+                <select
+                  name="read_status"
+                  value={value}
+                  onChange={(event) => void onPatch(metadataPatchForField(field, event.target.value))}
+                >
+                  <option value="unread">未讀</option>
+                  <option value="reading">閱讀中</option>
+                  <option value="done">已讀</option>
+                </select>
+              </label>
+            );
+          }
+          const onBlur = (event: React.FocusEvent<HTMLInputElement>) => {
+            const next = event.target.value;
+            if (next === value) return;
+            void onPatch(metadataPatchForField(field, next));
+          };
+          if (field === "published_on") {
+            return (
+              <label key={`${note.id}-${field}-${value}`}>
+                {label}
+                <input name="published_on" type="date" defaultValue={value} onBlur={onBlur} />
+              </label>
+            );
+          }
+          if (field === "saved_on") {
+            return (
+              <label key={`${note.id}-${field}-${value}`}>
+                {label}
+                <input name="saved_on" type="date" defaultValue={value} onBlur={onBlur} />
+              </label>
+            );
+          }
+          if (field === "due_on") {
+            return (
+              <label key={`${note.id}-${field}-${value}`}>
+                {label}
+                <input name="due_on" type="date" defaultValue={value} onBlur={onBlur} />
+              </label>
+            );
+          }
+          if (field === "source_url") {
+            return (
+              <label key={`${note.id}-${field}-${value}`}>
+                {label}
+                <input name="source_url" type="text" defaultValue={value} onBlur={onBlur} />
+              </label>
+            );
+          }
+          if (field === "confidence") {
+            return (
+              <label key={`${note.id}-${field}-${value}`}>
+                {label}
+                <input name="confidence" type="text" defaultValue={value} onBlur={onBlur} />
+              </label>
+            );
+          }
+          return (
+            <label key={`${note.id}-${field}-${value}`}>
+              {label}
+              <input name={field} type="text" defaultValue={value} onBlur={onBlur} />
+            </label>
+          );
+        })}
+      </div>
+    </details>
+  );
+}
+
 function Empty({ onCreate }: { onCreate: () => void }) {
   return (
     <section className="empty-sheet">
@@ -221,6 +394,12 @@ function WritePane({
       onError(reason instanceof Error ? reason.message : "沒有寫上");
       return false;
     }
+  }
+
+  async function patchMetadata(patch: NotePatch): Promise<boolean> {
+    const current = draft.note;
+    if (!current) return false;
+    return changeMeta(() => api.patch(current.id, { ...patch, expectedUpdatedAt: current.updatedAt }));
   }
 
   function edit(partial: Partial<NoteDetail>): void {
@@ -271,6 +450,7 @@ function WritePane({
           </div>
           <span className="save-state">{status}</span>
         </div>
+        <MetadataPanel note={note} onPatch={patchMetadata} />
         <div className={`editor-grid is-${mode}`}>
           {showSource ? (
             <textarea
