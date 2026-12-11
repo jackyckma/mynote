@@ -614,6 +614,7 @@ export class NoteStore {
         paper: file.paper,
         pinned: file.pinned,
         expectedUpdatedAt,
+        ...metadataPatchFromFile(file),
       });
       this.replaceTags(found.id, file.tags);
       return found.id;
@@ -626,12 +627,13 @@ export class NoteStore {
       paper: file.paper,
       tags: file.tags,
       pinned: file.pinned,
+      ...metadataPatchFromFile(file),
     });
     return created.id;
   }
 
   private toFile(note: NoteDetail): NoteFile {
-    return {
+    const file: NoteFile = {
       id: note.id,
       title: note.title,
       body: note.body,
@@ -639,10 +641,24 @@ export class NoteStore {
       paper: note.paper,
       tags: note.tags,
       pinned: note.pinned,
+      kind: note.kind,
       links: note.links.flatMap((link) => (
         link.kind === "wikilink" ? [] : [{ to: link.toId, kind: link.kind }]
       )),
     };
+    if (note.url) file.url = note.url;
+    if (note.source) file.source = note.source;
+    if (note.author) file.author = note.author;
+    if (note.publishedOn) file.publishedOn = note.publishedOn;
+    if (note.savedOn) file.savedOn = note.savedOn;
+    if (note.readStatus) file.readStatus = note.readStatus;
+    if (note.dueOn) file.dueOn = note.dueOn;
+    if (note.status) file.status = note.status;
+    if (note.priority) file.priority = note.priority;
+    if (note.topic) file.topic = note.topic;
+    if (note.sourceUrl) file.sourceUrl = note.sourceUrl;
+    if (note.confidence) file.confidence = note.confidence;
+    return file;
   }
 
   private seed(): void {
@@ -816,6 +832,24 @@ export class NoteStore {
       this.transactionDepth -= 1;
     }
   }
+}
+
+function metadataPatchFromFile(file: NoteFile): NotePatch {
+  const patch: NotePatch = {};
+  if (file.kind !== undefined) patch.kind = file.kind;
+  if (file.url !== undefined) patch.url = file.url;
+  if (file.source !== undefined) patch.source = file.source;
+  if (file.author !== undefined) patch.author = file.author;
+  if (file.publishedOn !== undefined) patch.publishedOn = file.publishedOn;
+  if (file.savedOn !== undefined) patch.savedOn = file.savedOn;
+  if (file.readStatus !== undefined) patch.readStatus = file.readStatus;
+  if (file.dueOn !== undefined) patch.dueOn = file.dueOn;
+  if (file.status !== undefined) patch.status = file.status;
+  if (file.priority !== undefined) patch.priority = file.priority;
+  if (file.topic !== undefined) patch.topic = file.topic;
+  if (file.sourceUrl !== undefined) patch.sourceUrl = file.sourceUrl;
+  if (file.confidence !== undefined) patch.confidence = file.confidence;
+  return patch;
 }
 
 function expectedStamp(id: string | undefined, stamps: Record<string, string> | undefined): string | undefined {
