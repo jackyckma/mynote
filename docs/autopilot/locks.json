@@ -4,8 +4,8 @@
     "T-0404": {
       "by": "maker",
       "since": "2026-12-11T07:05:29.000Z",
-      "branch": null,
-      "pr": null
+      "branch": "cursor/T-0404-metadata-panel",
+      "pr": "https://github.com/jackyckma/mynote/pull/11"
     }
   }
 }
