@@ -97,7 +97,8 @@ button { cursor: pointer; }
   border-right: 1px solid rgba(68, 42, 24, 0.08);
 }
 .search { display: grid; gap: 6px; font-size: 13px; }
-.search input, .meta input, .meta select, .link-add select, .title-input, .source, .modal textarea, .sticky-sheet textarea {
+.search input, .meta input, .meta select, .link-add select, .title-input, .source, .modal textarea, .sticky-sheet textarea,
+.metadata-panel input, .metadata-panel select {
   width: 100%;
   border: 0;
   border-bottom: 1px solid rgba(44, 33, 24, 0.2);
@@ -156,6 +157,17 @@ button { cursor: pointer; }
 [data-paper="mist"] { --paper: #e6eef6; }
 [data-paper="butter"] { --paper: #f8f1d4; }
 .sheet-toolbar { display: flex; gap: 12px; align-items: center; padding: 14px 16px 0; }
+.metadata-panel {
+  margin: 8px 16px 0;
+  padding: 8px 10px 10px;
+  border: 1px solid rgba(44, 33, 24, 0.14);
+  border-radius: 12px;
+  background: rgba(255, 252, 247, 0.5);
+  font-size: 13px;
+}
+.metadata-panel summary { cursor: pointer; color: #4a3424; }
+.metadata-panel .metadata-fields { display: grid; gap: 8px; margin-top: 10px; }
+.metadata-panel label { display: grid; gap: 4px; }
 .title-input { min-width: 0; font-family: Fraunces, Palatino, serif; font-size: 28px; font-weight: 560; }
 .mode-switch button { background: transparent; color: #5c4a3b; border-color: rgba(68, 42, 24, 0.16); }
 .mode-switch button.is-on { background: #2c2118; color: #f8f1e8; }

@@ -1,4 +1,4 @@
-import type { ColumnKey, PaperKey, LinkKind } from "@mynote/core";
+import type { ColumnKey, LinkKind, NoteKind, PaperKey, ReadStatus } from "@mynote/core";
 
 export interface NoteSummary {
   id: string;
@@ -17,6 +17,19 @@ export interface NoteSummary {
   updatedAt: string;
   tags: string[];
   snippet: string;
+  kind: NoteKind;
+  url: string | null;
+  source: string | null;
+  author: string | null;
+  publishedOn: string | null;
+  savedOn: string;
+  readStatus: ReadStatus;
+  dueOn: string | null;
+  status: string | null;
+  priority: string | null;
+  topic: string | null;
+  sourceUrl: string | null;
+  confidence: string | null;
 }
 
 export interface NoteLink {
@@ -46,6 +59,19 @@ export interface NotePatch {
   height?: number | null;
   expectedUpdatedAt?: string;
   tags?: string[];
+  kind?: NoteKind;
+  url?: string | null;
+  source?: string | null;
+  author?: string | null;
+  publishedOn?: string | null;
+  savedOn?: string | null;
+  readStatus?: ReadStatus;
+  dueOn?: string | null;
+  status?: string | null;
+  priority?: string | null;
+  topic?: string | null;
+  sourceUrl?: string | null;
+  confidence?: string | null;
 }
 
 function apiBase(): string {
