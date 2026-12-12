@@ -243,13 +243,18 @@
         "T-0404"
       ],
       "flag": null,
-      "status": "in_review",
+      "status": "needs_human",
       "retries": 0,
       "feedback": [
         {
           "at": "2026-12-11T19:10:00.000Z",
           "by": "maker",
           "message": "PR #13 opened; metadata front matter round-trip + store import/export"
+        },
+        {
+          "at": "2026-12-12T08:04:11.000Z",
+          "by": "checker",
+          "message": "Lock held 13.0h while status stayed in_review. REVIEW kept failing to complete before it could bounce the task itself; auto-escalated to needs_human. PR #13 left open and unmerged."
         }
       ]
     },
