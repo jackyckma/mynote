@@ -243,7 +243,7 @@
         "T-0404"
       ],
       "flag": null,
-      "status": "needs_human",
+      "status": "done",
       "retries": 0,
       "feedback": [
         {
@@ -255,6 +255,11 @@
           "at": "2026-12-12T08:04:11.000Z",
           "by": "checker",
           "message": "Lock held 13.0h while status stayed in_review. REVIEW kept failing to complete before it could bounce the task itself; auto-escalated to needs_human. PR #13 left open and unmerged."
+        },
+        {
+          "at": "2026-12-13T07:02:06.000Z",
+          "by": "checker",
+          "message": "PR #13 merged after verify-all green."
         }
       ]
     },
