@@ -209,6 +209,8 @@ export interface NoteFile {
   tags: string[];
   links: NoteFileLink[];
   pinned?: boolean;
+  /** Original bytes when the file had no front matter. */
+  plainText?: string;
   kind?: NoteKind;
   url?: string;
   source?: string;
@@ -257,7 +259,13 @@ export function parseNoteFile(text: string): NoteFile {
   const matched = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(source);
   if (!matched) {
     const heading = /^#\s+(.+)$/m.exec(source);
-    return { title: heading?.[1]?.trim() || "未命名", body: source, tags: [], links: [] };
+    return {
+      title: heading?.[1]?.trim() || "未命名",
+      body: source,
+      tags: [],
+      links: [],
+      plainText: source,
+    };
   }
 
   let title = "";
@@ -298,10 +306,16 @@ export function parseNoteFile(text: string): NoteFile {
       pending.kind = unquote(line.replace(/^\s+kind:\s*/, ""));
       continue;
     }
+    if (/^\s+\S/.test(line)) unsupportedFrontMatter(line);
     flushLink();
     const field = /^([A-Za-z_]+):\s*(.*)$/.exec(line);
-    if (!field) continue;
+    if (!field) {
+      if (line.trim() !== "") unsupportedFrontMatter(line);
+      continue;
+    }
     const key = field[1];
+    if (!FRONT_MATTER_KEYS.has(key)) unsupportedFrontMatter(line);
+    if (key === "links") continue;
     const value = unquote(field[2]);
     if (key === "title") title = value;
     else if (key === "id") id = value;
@@ -355,7 +369,63 @@ function hasMetaValue(value: string | undefined): value is string {
   return value !== undefined && value !== "";
 }
 
+const FRONT_MATTER_KEYS = new Set([
+  "id",
+  "title",
+  "kind",
+  "column",
+  "paper",
+  "tags",
+  "pinned",
+  "links",
+  "url",
+  "source",
+  "author",
+  "published_on",
+  "saved_on",
+  "read_status",
+  "due_on",
+  "status",
+  "priority",
+  "topic",
+  "source_url",
+  "confidence",
+]);
+
+function unsupportedFrontMatter(line: string): never {
+  const key = /^(\S+?):\s*/.exec(line.trim())?.[1];
+  if (/^\s+\S/.test(line)) throw new Error(`不支援巢狀 front matter：${key ?? line.trim()}`);
+  if (key) throw new Error(`不支援的 front matter 鍵：${key}`);
+  throw new Error(`不支援的 front matter 內容：${line.trim()}`);
+}
+
+function hasAnyMeta(file: NoteFile): boolean {
+  return hasMetaValue(file.url)
+    || hasMetaValue(file.source)
+    || hasMetaValue(file.author)
+    || hasMetaValue(file.publishedOn)
+    || hasMetaValue(file.savedOn)
+    || hasMetaValue(file.readStatus)
+    || hasMetaValue(file.dueOn)
+    || hasMetaValue(file.status)
+    || hasMetaValue(file.priority)
+    || hasMetaValue(file.topic)
+    || hasMetaValue(file.sourceUrl)
+    || hasMetaValue(file.confidence);
+}
+
+function isUntouchedPlainNote(file: NoteFile): boolean {
+  if (file.plainText === undefined || file.plainText !== file.body) return false;
+  if (file.id || file.columnKey || file.paper || file.pinned !== undefined) return false;
+  if (file.kind !== undefined || file.tags.length > 0 || file.links.length > 0) return false;
+  const heading = /^#\s+(.+)$/m.exec(file.body);
+  const title = heading?.[1]?.trim() || "未命名";
+  if (file.title !== title) return false;
+  return !hasAnyMeta(file);
+}
+
 export function serializeNoteFile(file: NoteFile): string {
+  if (isUntouchedPlainNote(file)) return file.body;
   const lines = ["---"];
   if (file.id) lines.push(`id: ${file.id}`);
   lines.push(`title: ${JSON.stringify(file.title)}`);
