@@ -25,6 +25,7 @@ export function isPaper(value: string): value is PaperKey {
   return PAPERS.some((paper) => paper.key === value);
 }
 
+import type { NoteKind } from "@mynote/core/note-types";
 export { isKind, NOTE_TYPES, type NoteKind } from "@mynote/core/note-types";
 
 export type ReadStatus = "unread" | "reading" | "done";
@@ -208,6 +209,19 @@ export interface NoteFile {
   tags: string[];
   links: NoteFileLink[];
   pinned?: boolean;
+  kind?: NoteKind;
+  url?: string;
+  source?: string;
+  author?: string;
+  publishedOn?: string;
+  savedOn?: string;
+  readStatus?: ReadStatus;
+  dueOn?: string;
+  status?: string;
+  priority?: string;
+  topic?: string;
+  sourceUrl?: string;
+  confidence?: string;
 }
 
 function unquote(value: string): string {
@@ -251,6 +265,19 @@ export function parseNoteFile(text: string): NoteFile {
   let columnKey: ColumnKey | undefined;
   let paper: PaperKey | undefined;
   let pinned: boolean | undefined;
+  let kind: string | undefined;
+  let url: string | undefined;
+  let metaSource: string | undefined;
+  let author: string | undefined;
+  let publishedOn: string | undefined;
+  let savedOn: string | undefined;
+  let readStatus: string | undefined;
+  let dueOn: string | undefined;
+  let status: string | undefined;
+  let priority: string | undefined;
+  let topic: string | undefined;
+  let sourceUrl: string | undefined;
+  let confidence: string | undefined;
   const tags: string[] = [];
   const links: NoteFileLink[] = [];
   let pending: { to?: string; kind?: string } | null = null;
@@ -282,6 +309,19 @@ export function parseNoteFile(text: string): NoteFile {
     else if (key === "paper" && isPaper(value)) paper = value;
     else if (key === "pinned") pinned = value === "true";
     else if (key === "tags") tags.push(...parseTagList(field[2]));
+    else if (key === "kind") kind = value;
+    else if (key === "url") url = value;
+    else if (key === "source") metaSource = value;
+    else if (key === "author") author = value;
+    else if (key === "published_on") publishedOn = value;
+    else if (key === "saved_on") savedOn = value;
+    else if (key === "read_status") readStatus = value;
+    else if (key === "due_on") dueOn = value;
+    else if (key === "status") status = value;
+    else if (key === "priority") priority = value;
+    else if (key === "topic") topic = value;
+    else if (key === "source_url") sourceUrl = value;
+    else if (key === "confidence") confidence = value;
   }
   flushLink();
 
@@ -290,17 +330,52 @@ export function parseNoteFile(text: string): NoteFile {
     const heading = /^#\s+(.+)$/m.exec(body);
     title = heading?.[1]?.trim() || "未命名";
   }
-  return { id, title, body, columnKey, paper, tags, links, pinned };
+  const file: NoteFile = { title, body, tags, links };
+  if (id) file.id = id;
+  if (columnKey) file.columnKey = columnKey;
+  if (paper) file.paper = paper;
+  if (pinned !== undefined) file.pinned = pinned;
+  if (kind) file.kind = kind as NoteFile["kind"];
+  if (url) file.url = url;
+  if (metaSource) file.source = metaSource;
+  if (author) file.author = author;
+  if (publishedOn) file.publishedOn = publishedOn;
+  if (savedOn) file.savedOn = savedOn;
+  if (readStatus) file.readStatus = readStatus as NoteFile["readStatus"];
+  if (dueOn) file.dueOn = dueOn;
+  if (status) file.status = status;
+  if (priority) file.priority = priority;
+  if (topic) file.topic = topic;
+  if (sourceUrl) file.sourceUrl = sourceUrl;
+  if (confidence) file.confidence = confidence;
+  return file;
+}
+
+function hasMetaValue(value: string | undefined): value is string {
+  return value !== undefined && value !== "";
 }
 
 export function serializeNoteFile(file: NoteFile): string {
   const lines = ["---"];
   if (file.id) lines.push(`id: ${file.id}`);
   lines.push(`title: ${JSON.stringify(file.title)}`);
+  lines.push(`kind: ${file.kind ?? "note"}`);
   if (file.columnKey) lines.push(`column: ${file.columnKey}`);
   if (file.paper) lines.push(`paper: ${file.paper}`);
   lines.push(`tags: ${JSON.stringify(file.tags)}`);
   lines.push(`pinned: ${file.pinned ? "true" : "false"}`);
+  if (hasMetaValue(file.url)) lines.push(`url: ${JSON.stringify(file.url)}`);
+  if (hasMetaValue(file.source)) lines.push(`source: ${JSON.stringify(file.source)}`);
+  if (hasMetaValue(file.author)) lines.push(`author: ${JSON.stringify(file.author)}`);
+  if (hasMetaValue(file.publishedOn)) lines.push(`published_on: ${file.publishedOn}`);
+  if (hasMetaValue(file.savedOn)) lines.push(`saved_on: ${file.savedOn}`);
+  if (hasMetaValue(file.readStatus)) lines.push(`read_status: ${file.readStatus}`);
+  if (hasMetaValue(file.dueOn)) lines.push(`due_on: ${file.dueOn}`);
+  if (hasMetaValue(file.status)) lines.push(`status: ${JSON.stringify(file.status)}`);
+  if (hasMetaValue(file.priority)) lines.push(`priority: ${JSON.stringify(file.priority)}`);
+  if (hasMetaValue(file.topic)) lines.push(`topic: ${JSON.stringify(file.topic)}`);
+  if (hasMetaValue(file.sourceUrl)) lines.push(`source_url: ${file.sourceUrl}`);
+  if (hasMetaValue(file.confidence)) lines.push(`confidence: ${JSON.stringify(file.confidence)}`);
   if (file.links.length > 0) {
     lines.push("links:");
     for (const link of file.links) {
