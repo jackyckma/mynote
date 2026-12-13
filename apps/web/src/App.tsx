@@ -52,6 +52,7 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
   const [palette, setPalette] = useState(false);
   const [mode, setMode] = useState<EditorMode>(() => (localStorage.getItem("mynote-mode") as EditorMode) || "split");
   const [tick, setTick] = useState(0);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const refresh = useCallback(() => setTick((value) => value + 1), []);
 
@@ -99,9 +100,17 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
   const active = notes.find((note) => note.id === selectedId) ?? notes[0];
   const writeId = selectedId ?? notes[0]?.id;
 
+  const openNote = (id: string) => {
+    setDrawerOpen(false);
+    go(`#/write/${id}`);
+  };
+
   return (
-    <div className="app">
+    <div className="app" data-drawer={drawerOpen ? "open" : "closed"}>
       <header className="topbar">
+        <button type="button" className="sidebar-toggle" data-sidebar-toggle aria-expanded={drawerOpen} aria-label="打開筆記列表" onClick={() => setDrawerOpen((open) => !open)}>
+          列表
+        </button>
         <div className="wordmark">
           MyNote
           <small>自己的抽屜</small>
@@ -118,8 +127,8 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
         </div>
       </header>
       {error ? <p className="banner" role="alert">{error}<button onClick={() => setError("")}>知道了</button></p> : null}
-      <div className="stage">
-        <aside className="sidebar">
+      <div className="stage" onClick={() => drawerOpen && setDrawerOpen(false)}>
+        <aside className="sidebar" onClick={(event) => event.stopPropagation()}>
           <label className="search">
             <span>找一張紙</span>
             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="標題或內文" />
@@ -150,7 +159,7 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
           <ul className="note-list">
             {notes.map((note) => (
               <li key={note.id}>
-                <button className={note.id === active?.id ? "is-on" : ""} onClick={() => go(`#/write/${note.id}`)} data-paper={note.paper}>
+                <button className={note.id === active?.id ? "is-on" : ""} onClick={() => openNote(note.id)} data-paper={note.paper}>
                   <strong>{note.pinned ? "📌 " : ""}{note.title}</strong>
                   <em>{COLUMNS.find((column) => column.key === note.columnKey)?.label}</em>
                   <span>{(note.snippet || note.excerpt || "這張還是空白的。").replaceAll("«", "").replaceAll("»", "")}</span>
