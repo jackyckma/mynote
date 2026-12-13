@@ -45,6 +45,7 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
   const [notes, setNotes] = useState<NoteSummary[]>([]);
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState("");
+  const [kindFilter, setKindFilter] = useState<NoteKind | "">("");
   const [archived, setArchived] = useState(false);
   const [error, setError] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -56,10 +57,10 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
 
   useEffect(() => {
     const handle = window.setTimeout(() => {
-      api.notes({ q: query, tag, archived }).then(setNotes).catch((reason: Error) => setError(reason.message));
+      api.notes({ q: query, tag, archived, kind: kindFilter || undefined }).then(setNotes).catch((reason: Error) => setError(reason.message));
     }, 180);
     return () => window.clearTimeout(handle);
-  }, [query, tag, archived, tick]);
+  }, [query, tag, kindFilter, archived, tick]);
 
   useEffect(() => {
     localStorage.setItem("mynote-mode", mode);
@@ -123,6 +124,19 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
             <span>找一張紙</span>
             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="標題或內文" />
           </label>
+          <div className="tag-row" data-filter="kind">
+            <button type="button" className={kindFilter === "" ? "is-on" : ""} onClick={() => setKindFilter("")}>全部</button>
+            {NOTE_TYPES.map((entry) => (
+              <button
+                key={entry.id}
+                type="button"
+                className={kindFilter === entry.id ? "is-on" : ""}
+                onClick={() => setKindFilter(entry.id)}
+              >
+                {entry.label}
+              </button>
+            ))}
+          </div>
           <div className="tag-row">
             <button className={tag === "" ? "is-on" : ""} onClick={() => setTag("")}>全部</button>
             {tags.map((name) => (

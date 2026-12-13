@@ -100,10 +100,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  notes: (query: { q?: string; tag?: string; archived?: boolean } = {}) => {
+  notes: (query: { q?: string; tag?: string; archived?: boolean; kind?: NoteKind } = {}) => {
     const params = new URLSearchParams();
     if (query.q) params.set("q", query.q);
     if (query.tag) params.set("tag", query.tag);
+    if (query.kind) params.set("kind", query.kind);
     if (query.archived) params.set("archived", "1");
     const suffix = params.toString() ? `?${params}` : "";
     return request<NoteSummary[]>(`/api/notes${suffix}`);
