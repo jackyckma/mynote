@@ -312,9 +312,15 @@
         "T-0406"
       ],
       "flag": null,
-      "status": "in_progress",
+      "status": "in_review",
       "retries": 0,
-      "feedback": []
+      "feedback": [
+        {
+          "at": "2026-12-13T19:06:00.000Z",
+          "by": "maker",
+          "message": "PR #15 opened; mobile sidebar drawer at 700px breakpoint"
+        }
+      ]
     },
     {
       "id": "T-0602",
