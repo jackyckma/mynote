@@ -289,3 +289,63 @@ code { font-family: "Fragment Mono", monospace; font-size: 0.92em; }
     width: auto;
   }
 }
+
+.sidebar-toggle { display: none; }
+
+@media (max-width: 700px) {
+  .sidebar-toggle {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .app {
+    overflow-x: hidden;
+    max-width: 100vw;
+  }
+  .stage {
+    overflow-x: hidden;
+    max-width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .preview img,
+  .preview pre,
+  .md img,
+  .md pre {
+    max-width: 100%;
+    height: auto;
+  }
+  .md pre {
+    overflow-x: auto;
+  }
+  .sidebar {
+    position: fixed;
+    z-index: 20;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(300px, 88vw);
+    max-width: 100%;
+    margin: 0;
+    border-radius: 0 18px 18px 0;
+    border-right: 1px solid rgba(68, 42, 24, 0.12);
+    box-shadow: 12px 0 40px rgba(58, 32, 16, 0.22);
+    transform: translateX(-105%);
+    transition: transform 0.22s ease;
+  }
+  .app[data-drawer="open"] .sidebar {
+    transform: translateX(0);
+  }
+  .app[data-drawer="open"] .stage::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 15;
+    background: rgba(48, 30, 18, 0.38);
+  }
+  .topbar {
+    gap: 10px;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .wordmark { font-size: 24px; }
+}
