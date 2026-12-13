@@ -279,9 +279,15 @@
         "T-0405"
       ],
       "flag": null,
-      "status": "in_progress",
+      "status": "in_review",
       "retries": 0,
-      "feedback": []
+      "feedback": [
+        {
+          "at": "2026-12-13T07:08:00.000Z",
+          "by": "maker",
+          "message": "PR #14 opened; sidebar kind filter via GET /api/notes?kind="
+        }
+      ]
     },
     {
       "id": "T-0601",

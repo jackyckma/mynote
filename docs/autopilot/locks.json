@@ -4,8 +4,8 @@
     "T-0406": {
       "by": "maker",
       "since": "2026-12-13T07:05:00.000Z",
-      "branch": null,
-      "pr": null
+      "branch": "cursor/t-0406-sidebar-kind-filter",
+      "pr": 14
     }
   }
 }
