@@ -139,7 +139,16 @@ button { cursor: pointer; }
     var(--paper, #fbf6ee);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 16px 34px rgba(70, 42, 22, 0.1);
 }
-.sheet { margin: 18px; border-radius: 18px; display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
+.sheet {
+  margin: 18px;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  --keyboard-inset: 0px;
+}
 .sheet::after, .desk-card::after, .sticky-sheet::after {
   content: "";
   position: absolute;
@@ -183,6 +192,7 @@ button { cursor: pointer; }
   resize: none;
   border: 0;
   border-right: 1px solid rgba(44, 33, 24, 0.08);
+  padding-bottom: calc(48px + var(--keyboard-inset));
 }
 .md { line-height: 1.65; }
 .md h1, .md h2, .md h3 { font-family: Fraunces, Palatino, serif; font-weight: 560; line-height: 1.2; }
