@@ -1,5 +1,5 @@
 import { COLUMNS, NOTE_TYPES, PAPERS, expandSlashLine, exportFilename, filterCommands, paperTilt, serializeNoteFile, setTaskDone, type ColumnKey, type NoteKind, type PaperKey, type ReadStatus } from "@mynote/core";
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { api, downloadExport, downloadNoteFile, openSticky, type NoteDetail, type NotePatch, type NoteSummary } from "./api";
 import { useDraftSaver } from "./draft";
 import { NoteBody } from "./rich";
@@ -377,6 +377,32 @@ function MetadataPanel({
   );
 }
 
+function useEditorKeyboardInset(editorRef: RefObject<HTMLDivElement | null>): void {
+  useEffect(() => {
+    const root = editorRef.current;
+    const setInset = (px: number) => {
+      if (root) root.style.setProperty("--keyboard-inset", `${px}px`);
+    };
+    const viewport = window.visualViewport;
+    if (!viewport || !root) {
+      setInset(0);
+      return;
+    }
+    const sync = () => {
+      const covered = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      setInset(covered);
+    };
+    sync();
+    viewport.addEventListener("resize", sync);
+    viewport.addEventListener("scroll", sync);
+    return () => {
+      viewport.removeEventListener("resize", sync);
+      viewport.removeEventListener("scroll", sync);
+      setInset(0);
+    };
+  }, [editorRef]);
+}
+
 function Empty({ onCreate }: { onCreate: () => void }) {
   return (
     <section className="empty-sheet">
@@ -432,6 +458,8 @@ function WritePane({
   }
 
   const sourceRef = useRef<HTMLTextAreaElement>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
+  useEditorKeyboardInset(editorRef);
   const caret = useRef<number | null>(null);
   useEffect(() => {
     const area = sourceRef.current;
@@ -463,7 +491,7 @@ function WritePane({
 
   return (
     <section className="write-layout">
-      <div className="sheet" data-paper={note.paper}>
+      <div className="sheet" ref={editorRef} data-paper={note.paper} data-editor-keyboard>
         <div className="sheet-toolbar">
           <input className="title-input" value={note.title} aria-label="標題" onChange={(event) => edit({ title: event.target.value })} />
           <div className="mode-switch" role="group" aria-label="Markdown 模式">
