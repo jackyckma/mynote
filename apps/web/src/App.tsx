@@ -108,7 +108,7 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
   return (
     <div className="app" data-drawer={drawerOpen ? "open" : "closed"}>
       <header className="topbar">
-        <button type="button" className="sidebar-toggle" data-sidebar-toggle aria-expanded={drawerOpen} aria-label="打開筆記列表" onClick={() => setDrawerOpen((open) => !open)}>
+        <button type="button" className="sidebar-toggle touch-target" data-sidebar-toggle aria-expanded={drawerOpen} aria-label="打開筆記列表" onClick={() => setDrawerOpen((open) => !open)}>
           列表
         </button>
         <div className="wordmark">
@@ -116,14 +116,14 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
           <small>自己的抽屜</small>
         </div>
         <nav className="view-switch">
-          <button className={view === "write" ? "is-on" : ""} onClick={() => go(writeId ? `#/write/${writeId}` : "#/write")}>書寫</button>
-          <button className={view === "kanban" ? "is-on" : ""} onClick={() => go("#/kanban")}>看板</button>
-          <button className={view === "desk" ? "is-on" : ""} onClick={() => go("#/desk")}>桌面</button>
+          <button className={`touch-target${view === "write" ? " is-on" : ""}`} onClick={() => go(writeId ? `#/write/${writeId}` : "#/write")}>書寫</button>
+          <button className={`touch-target${view === "kanban" ? " is-on" : ""}`} onClick={() => go("#/kanban")}>看板</button>
+          <button className={`touch-target${view === "desk" ? " is-on" : ""}`} onClick={() => go("#/desk")}>桌面</button>
         </nav>
         <div className="top-actions">
-          <button onClick={() => void createNote()}>新的一張</button>
-          <button onClick={() => void downloadExport().catch((reason: Error) => setError(reason.message))}>匯出</button>
-          <button onClick={() => setSettingsOpen(true)}>代理</button>
+          <button className="touch-target" onClick={() => void createNote()}>新的一張</button>
+          <button className="touch-target" onClick={() => void downloadExport().catch((reason: Error) => setError(reason.message))}>匯出</button>
+          <button className="touch-target" onClick={() => setSettingsOpen(true)}>代理</button>
         </div>
       </header>
       {error ? <p className="banner" role="alert">{error}<button onClick={() => setError("")}>知道了</button></p> : null}
@@ -159,7 +159,7 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
           <ul className="note-list">
             {notes.map((note) => (
               <li key={note.id}>
-                <button className={note.id === active?.id ? "is-on" : ""} onClick={() => openNote(note.id)} data-paper={note.paper}>
+                <button className={`touch-target${note.id === active?.id ? " is-on" : ""}`} onClick={() => openNote(note.id)} data-paper={note.paper}>
                   <strong>{note.pinned ? "📌 " : ""}{note.title}</strong>
                   <em>{COLUMNS.find((column) => column.key === note.columnKey)?.label}</em>
                   <span>{(note.snippet || note.excerpt || "這張還是空白的。").replaceAll("«", "").replaceAll("»", "")}</span>
@@ -287,6 +287,7 @@ function MetadataPanel({
         <label>
           類型
           <select
+            className="touch-target"
             value={kind}
             onChange={(event) => {
               const next = event.target.value as NoteKind;
@@ -307,6 +308,7 @@ function MetadataPanel({
               <label key={field}>
                 {label}
                 <select
+                  className="touch-target"
                   name="read_status"
                   value={value}
                   onChange={(event) => void onPatch(metadataPatchForField(field, event.target.value))}
@@ -327,7 +329,7 @@ function MetadataPanel({
             return (
               <label key={`${note.id}-${field}-${value}`}>
                 {label}
-                <input name="published_on" type="date" defaultValue={value} onBlur={onBlur} />
+                <input className="touch-target" name="published_on" type="date" defaultValue={value} onBlur={onBlur} />
               </label>
             );
           }
@@ -335,7 +337,7 @@ function MetadataPanel({
             return (
               <label key={`${note.id}-${field}-${value}`}>
                 {label}
-                <input name="saved_on" type="date" defaultValue={value} onBlur={onBlur} />
+                <input className="touch-target" name="saved_on" type="date" defaultValue={value} onBlur={onBlur} />
               </label>
             );
           }
@@ -343,7 +345,7 @@ function MetadataPanel({
             return (
               <label key={`${note.id}-${field}-${value}`}>
                 {label}
-                <input name="due_on" type="date" defaultValue={value} onBlur={onBlur} />
+                <input className="touch-target" name="due_on" type="date" defaultValue={value} onBlur={onBlur} />
               </label>
             );
           }
@@ -351,7 +353,7 @@ function MetadataPanel({
             return (
               <label key={`${note.id}-${field}-${value}`}>
                 {label}
-                <input name="source_url" type="text" defaultValue={value} onBlur={onBlur} />
+                <input className="touch-target" name="source_url" type="text" defaultValue={value} onBlur={onBlur} />
               </label>
             );
           }
@@ -359,14 +361,14 @@ function MetadataPanel({
             return (
               <label key={`${note.id}-${field}-${value}`}>
                 {label}
-                <input name="confidence" type="text" defaultValue={value} onBlur={onBlur} />
+                <input className="touch-target" name="confidence" type="text" defaultValue={value} onBlur={onBlur} />
               </label>
             );
           }
           return (
             <label key={`${note.id}-${field}-${value}`}>
               {label}
-              <input name={field} type="text" defaultValue={value} onBlur={onBlur} />
+              <input className="touch-target" name={field} type="text" defaultValue={value} onBlur={onBlur} />
             </label>
           );
         })}
