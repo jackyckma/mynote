@@ -16,7 +16,7 @@ archive_when: Project no longer uses Cloud Agents.
 | Local Cursor | 網頁手測、Tauri（有 Rust 與 WebView 時） | `.env`（不進版本庫） |
 | Cloud Agent | L0+L1、文件、API 測試 | 不需要第三方金鑰即可測核心 |
 | CI | L0+L1，見 `.github/workflows/verify.yml` | 不需要 |
-| Zeabur staging | 尚未建立 | 建立後才放 `MYNOTE_TOKEN` |
+| Coolify staging | 尚未建立 | 建立後才放 `MYNOTE_TOKEN` |
 
 ## Models available (verified 2026-12-03)
 
@@ -49,7 +49,7 @@ archive_when: Project no longer uses Cloud Agents.
 ## Local-only tasks
 
 - 產出 Windows NSIS 安裝檔，以及目視無邊框置頂小窗。
-- 建立 Zeabur 專案與網域。
+- 在 Coolify 建立應用與網域（步驟見 project-guidelines）。
 
 ## Optional services
 
@@ -61,6 +61,6 @@ archive_when: Project no longer uses Cloud Agents.
 
 ## Founder defaults (optional)
 
-- [ ] Zeabur deploy — 見 D-001，尚未做
+- [ ] Coolify deploy — 見 D-001，尚未做
 - [ ] Cloudflare DNS/email — 沒有網域
 - [ ] Minimax default LLM — 應用不內建呼叫
