@@ -343,9 +343,15 @@
         "T-0601"
       ],
       "flag": null,
-      "status": "in_progress",
+      "status": "in_review",
       "retries": 0,
-      "feedback": []
+      "feedback": [
+        {
+          "at": "2026-12-14T07:07:00.000Z",
+          "by": "maker",
+          "message": "PR #17 opened; touch-target 44px at 700px breakpoint"
+        }
+      ]
     },
     {
       "id": "T-0603",
