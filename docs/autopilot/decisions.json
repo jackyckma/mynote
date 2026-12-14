@@ -28,9 +28,9 @@
   "decisions": [
     {
       "id": "D-001",
-      "title": "何時把網頁版部署到 Zeabur",
+      "title": "何時把網頁版部署到 Coolify",
       "type": "product-direction",
-      "context": "本機網頁與 Windows 殼的程式已能運作。公開網址需要 Zeabur 專案，而且必須設定 MYNOTE_TOKEN，否則資料庫會暴露在網路上。",
+      "context": "本機網頁與 Windows 殼的程式已能運作。公開網址需要 Coolify（netcup 自架）上的應用，而且必須設定 MYNOTE_TOKEN，否則資料庫會暴露在網路上。（previously Zeabur, retired Nov 2026）",
       "options": [
         {
           "id": "A",
@@ -39,8 +39,8 @@
         },
         {
           "id": "B",
-          "label": "建立只接受 token 的 Zeabur 服務",
-          "implication": "需要創辦人授權 Zeabur 專案，不能猜識別碼"
+          "label": "建立只接受 token 的 Coolify 服務",
+          "implication": "需要創辦人授權 Coolify 應用與網域，不能猜識別碼"
         }
       ],
       "recommendation": "A",

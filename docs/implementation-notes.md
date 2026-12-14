@@ -17,7 +17,7 @@
 ## Deviations
 
 - Windows 安裝檔還沒有在這台機器建出來。殼的 Rust 與設定在樹裡，E-03 保持 proposed。
-- 網頁版尚未上 Zeabur。D-001 沒有沉默預設，避免自動駕駛自己把資料庫暴露出去。
+- 網頁版尚未部署到 Coolify（previously Zeabur, retired Nov 2026）。D-001 沒有沉默預設，避免自動駕駛自己把資料庫暴露出去。
 
 ## Tradeoffs
 
