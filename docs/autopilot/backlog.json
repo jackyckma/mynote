@@ -343,13 +343,18 @@
         "T-0601"
       ],
       "flag": null,
-      "status": "in_review",
+      "status": "done",
       "retries": 0,
       "feedback": [
         {
           "at": "2026-12-14T07:07:00.000Z",
           "by": "maker",
           "message": "PR #17 opened; touch-target 44px at 700px breakpoint"
+        },
+        {
+          "at": "2026-12-14T08:09:33.000Z",
+          "by": "checker",
+          "message": "PR #17 merged after verify-all green."
         }
       ]
     },
