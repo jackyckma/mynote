@@ -405,13 +405,18 @@
         "T-0603"
       ],
       "flag": null,
-      "status": "in_review",
-      "retries": 0,
+      "status": "ready",
+      "retries": 1,
       "feedback": [
         {
           "at": "2026-12-15T07:06:00.000Z",
           "by": "maker",
           "msg": "PR https://github.com/jackyckma/mynote/pull/19 — focus-visible + Escape closes drawer/palette"
+        },
+        {
+          "at": "2026-12-15T08:04:28.000Z",
+          "by": "checker",
+          "message": "PR #19 verify-all 綠，但不合併。:focus 與搜尋/標題/內文的 :focus-visible 把外框設成 none，違反「不要拿掉外框」；topbar button:focus-visible 用 #f4e2cf，data-sidebar-toggle 不是墨色 #2c2118 或 #8d3b45。退回 ready，retries=1。PR 保持開啟。"
         }
       ]
     },
