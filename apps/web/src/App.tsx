@@ -69,6 +69,11 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setDrawerOpen(false);
+        setPalette(false);
+        return;
+      }
       const meta = event.metaKey || event.ctrlKey;
       if (!meta) return;
       const key = event.key.toLowerCase();
