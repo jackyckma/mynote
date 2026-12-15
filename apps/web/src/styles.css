@@ -15,6 +15,36 @@ body.is-sticky { background: transparent; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 
+:focus:not(:focus-visible) { outline: none; }
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible {
+  outline: 2px solid #8d3b45;
+  outline-offset: 2px;
+}
+.topbar button:focus-visible,
+[data-sidebar-toggle]:focus-visible {
+  outline: 2px solid #8d3b45;
+  outline-offset: 2px;
+}
+.sidebar button:focus-visible,
+.palette-list button:focus-visible {
+  outline-color: #2c2118;
+}
+.search input:focus-visible,
+.title-input:focus-visible,
+.source:focus-visible {
+  outline: 2px solid #8d3b45;
+  outline-offset: 2px;
+  border-bottom-color: #8d3b45;
+}
+.palette input:focus-visible {
+  outline: 2px solid #2c2118;
+  outline-offset: 1px;
+}
+
 .app { min-height: 100vh; display: flex; flex-direction: column; }
 
 .topbar {
