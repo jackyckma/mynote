@@ -405,7 +405,7 @@
         "T-0603"
       ],
       "flag": null,
-      "status": "in_review",
+      "status": "done",
       "retries": 1,
       "feedback": [
         {
@@ -422,6 +422,11 @@
           "at": "2026-12-15T19:02:00.000Z",
           "by": "maker",
           "msg": "PR https://github.com/jackyckma/mynote/pull/19 — 修正墨色 focus-visible（含 topbar、data-sidebar-toggle、輸入框），保留鍵盤外框"
+        },
+        {
+          "at": "2026-12-15T20:06:33.000Z",
+          "by": "checker",
+          "message": "PR #19 merged after verify-all green."
         }
       ]
     },
