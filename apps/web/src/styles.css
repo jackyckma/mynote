@@ -15,7 +15,7 @@ body.is-sticky { background: transparent; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 
-:focus { outline: none; }
+:focus:not(:focus-visible) { outline: none; }
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
@@ -24,8 +24,10 @@ a:focus-visible {
   outline: 2px solid #8d3b45;
   outline-offset: 2px;
 }
-.topbar button:focus-visible {
-  outline-color: #f4e2cf;
+.topbar button:focus-visible,
+[data-sidebar-toggle]:focus-visible {
+  outline: 2px solid #8d3b45;
+  outline-offset: 2px;
 }
 .sidebar button:focus-visible,
 .palette-list button:focus-visible {
@@ -34,7 +36,8 @@ a:focus-visible {
 .search input:focus-visible,
 .title-input:focus-visible,
 .source:focus-visible {
-  outline: none;
+  outline: 2px solid #8d3b45;
+  outline-offset: 2px;
   border-bottom-color: #8d3b45;
 }
 .palette input:focus-visible {
