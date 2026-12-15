@@ -405,9 +405,15 @@
         "T-0603"
       ],
       "flag": null,
-      "status": "in_progress",
+      "status": "in_review",
       "retries": 0,
-      "feedback": []
+      "feedback": [
+        {
+          "at": "2026-12-15T07:06:00.000Z",
+          "by": "maker",
+          "msg": "PR https://github.com/jackyckma/mynote/pull/19 — focus-visible + Escape closes drawer/palette"
+        }
+      ]
     },
     {
       "id": "T-0605",

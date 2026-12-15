@@ -4,8 +4,8 @@
     "T-0604": {
       "by": "maker",
       "since": "2026-12-15T07:05:00.000Z",
-      "branch": null,
-      "pr": null
+      "branch": "cursor/T-0604-keyboard-sidebar-palette",
+      "pr": "https://github.com/jackyckma/mynote/pull/19"
     }
   }
 }
