@@ -1,4 +1,4 @@
-import { COLUMNS, NOTE_TYPES, PAPERS, expandSlashLine, exportFilename, filterCommands, paperTilt, serializeNoteFile, setTaskDone, windowSlice, type ColumnKey, type NoteKind, type PaperKey, type ReadStatus } from "@mynote/core";
+import { COLUMNS, NOTE_TYPES, PAPERS, expandSlashLine, exportFilename, filterCommands, paperTilt, previewDelay, serializeNoteFile, setTaskDone, windowSlice, type ColumnKey, type NoteKind, type PaperKey, type ReadStatus } from "@mynote/core";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { api, downloadExport, downloadNoteFile, openSticky, type NoteDetail, type NotePatch, type NoteSummary } from "./api";
 import { useDraftSaver } from "./draft";
@@ -501,6 +501,15 @@ function WritePane({
   const editorRef = useRef<HTMLDivElement>(null);
   useEditorKeyboardInset(editorRef);
   const caret = useRef<number | null>(null);
+  const [previewBody, setPreviewBody] = useState("");
+  useEffect(() => {
+    if (note) setPreviewBody(note.body);
+  }, [id]);
+  useEffect(() => {
+    if (!note) return;
+    const handle = window.setTimeout(() => setPreviewBody(note.body), previewDelay(note.body.length));
+    return () => window.clearTimeout(handle);
+  }, [note?.body]);
   useEffect(() => {
     const area = sourceRef.current;
     if (!area || caret.current === null) return;
@@ -558,7 +567,7 @@ function WritePane({
           ) : null}
           {showPreview ? (
             <div className="preview">
-              <NoteBody body={note.body} onToggleTask={(line, done) => edit({ body: setTaskDone(note.body, line, done) })} />
+              <NoteBody body={previewBody} onToggleTask={(line, done) => edit({ body: setTaskDone(note.body, line, done) })} />
             </div>
           ) : null}
         </div>
