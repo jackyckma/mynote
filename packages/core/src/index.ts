@@ -102,6 +102,11 @@ export function windowSlice<T>(items: T[], start: number, size: number): T[] {
   return items.slice(from, from + size);
 }
 
+/** Debounce ms before re-rendering Markdown preview from body length. */
+export function previewDelay(bodyLength: number): number {
+  return bodyLength <= 20000 ? 80 : 400;
+}
+
 export function isManualLinkKind(value: string): value is Exclude<LinkKind, "wikilink"> {
   return value === "related" || value === "references";
 }
