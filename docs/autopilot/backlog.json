@@ -446,9 +446,15 @@
         "T-0604"
       ],
       "flag": null,
-      "status": "in_progress",
+      "status": "in_review",
       "retries": 0,
-      "feedback": []
+      "feedback": [
+        {
+          "at": "2026-12-16T07:10:00.000Z",
+          "by": "maker",
+          "msg": "PR https://github.com/jackyckma/mynote/pull/20 — windowSlice + 側欄 40 筆視窗與 data-note-window"
+        }
+      ]
     },
     {
       "id": "T-0606",
