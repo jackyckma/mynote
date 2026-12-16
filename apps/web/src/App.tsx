@@ -1,4 +1,4 @@
-import { COLUMNS, NOTE_TYPES, PAPERS, expandSlashLine, exportFilename, filterCommands, paperTilt, serializeNoteFile, setTaskDone, type ColumnKey, type NoteKind, type PaperKey, type ReadStatus } from "@mynote/core";
+import { COLUMNS, NOTE_TYPES, PAPERS, expandSlashLine, exportFilename, filterCommands, paperTilt, serializeNoteFile, setTaskDone, windowSlice, type ColumnKey, type NoteKind, type PaperKey, type ReadStatus } from "@mynote/core";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { api, downloadExport, downloadNoteFile, openSticky, type NoteDetail, type NotePatch, type NoteSummary } from "./api";
 import { useDraftSaver } from "./draft";
@@ -53,6 +53,8 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
   const [mode, setMode] = useState<EditorMode>(() => (localStorage.getItem("mynote-mode") as EditorMode) || "split");
   const [tick, setTick] = useState(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [noteWindowStart, setNoteWindowStart] = useState(0);
+  const NOTE_WINDOW_SIZE = 40;
 
   const refresh = useCallback(() => setTick((value) => value + 1), []);
 
@@ -62,6 +64,18 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
     }, 180);
     return () => window.clearTimeout(handle);
   }, [query, tag, kindFilter, archived, tick]);
+
+  useEffect(() => {
+    setNoteWindowStart(0);
+  }, [query, tag, kindFilter, archived, tick]);
+
+  const visibleNotes = useMemo(
+    () => windowSlice(notes, noteWindowStart, NOTE_WINDOW_SIZE),
+    [notes, noteWindowStart],
+  );
+  const noteWindowEnd = Math.min(noteWindowStart + NOTE_WINDOW_SIZE, notes.length);
+  const canShiftNoteWindowBack = noteWindowStart > 0;
+  const canShiftNoteWindowForward = noteWindowEnd < notes.length;
 
   useEffect(() => {
     localStorage.setItem("mynote-mode", mode);
@@ -161,8 +175,29 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
             <input type="checkbox" checked={archived} onChange={(event) => setArchived(event.target.checked)} />
             連封存一起看
           </label>
+          <div className="note-window-controls" data-note-window>
+            <button
+              type="button"
+              className="touch-target"
+              disabled={!canShiftNoteWindowBack}
+              onClick={() => setNoteWindowStart((start) => Math.max(0, start - NOTE_WINDOW_SIZE))}
+            >
+              較舊
+            </button>
+            <span>
+              {notes.length === 0 ? "0" : `${noteWindowStart + 1}–${noteWindowEnd}`} / {notes.length}
+            </span>
+            <button
+              type="button"
+              className="touch-target"
+              disabled={!canShiftNoteWindowForward}
+              onClick={() => setNoteWindowStart((start) => start + NOTE_WINDOW_SIZE)}
+            >
+              較新
+            </button>
+          </div>
           <ul className="note-list">
-            {notes.map((note) => (
+            {visibleNotes.map((note) => (
               <li key={note.id}>
                 <button className={`touch-target${note.id === active?.id ? " is-on" : ""}`} onClick={() => openNote(note.id)} data-paper={note.paper}>
                   <strong>{note.pinned ? "📌 " : ""}{note.title}</strong>
