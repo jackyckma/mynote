@@ -476,9 +476,15 @@
         "T-0605"
       ],
       "flag": null,
-      "status": "in_progress",
+      "status": "in_review",
       "retries": 0,
-      "feedback": []
+      "feedback": [
+        {
+          "at": "2026-12-16T19:04:30.000Z",
+          "by": "maker",
+          "msg": "PR https://github.com/jackyckma/mynote/pull/21 — previewDelay + 書寫區預覽 debounce"
+        }
+      ]
     },
     {
       "id": "T-0607",
