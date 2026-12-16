@@ -95,6 +95,13 @@ export function filterCommands<T extends { title: string }>(commands: T[], query
   return commands.filter((command) => command.title.toLowerCase().includes(needle));
 }
 
+/** Visible slice of a list for windowed rendering; start < 0 counts as 0; past end returns []. */
+export function windowSlice<T>(items: T[], start: number, size: number): T[] {
+  const from = Math.max(0, start);
+  if (from >= items.length) return [];
+  return items.slice(from, from + size);
+}
+
 export function isManualLinkKind(value: string): value is Exclude<LinkKind, "wikilink"> {
   return value === "related" || value === "references";
 }
