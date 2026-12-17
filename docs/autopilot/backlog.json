@@ -557,13 +557,18 @@
         "T-0607"
       ],
       "flag": null,
-      "status": "in_review",
+      "status": "done",
       "retries": 0,
       "feedback": [
         {
           "at": "2026-12-17T19:08:00.000Z",
           "by": "maker",
           "message": "PR #23 opened; VaultStore + LocalVault for note CRUD API routes"
+        },
+        {
+          "at": "2026-12-17T20:04:10.000Z",
+          "by": "checker",
+          "message": "PR #23 merged after verify-all green."
         }
       ]
     },
