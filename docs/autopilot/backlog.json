@@ -557,9 +557,15 @@
         "T-0607"
       ],
       "flag": null,
-      "status": "in_progress",
+      "status": "in_review",
       "retries": 0,
-      "feedback": []
+      "feedback": [
+        {
+          "at": "2026-12-17T19:08:00.000Z",
+          "by": "maker",
+          "message": "PR #23 opened; VaultStore + LocalVault for note CRUD API routes"
+        }
+      ]
     },
     {
       "id": "T-0502",
