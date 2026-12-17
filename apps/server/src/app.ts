@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { NoteStore, StoreError, type NotePatch } from "./store.ts";
+import { LocalVault, type VaultStore } from "./vault.ts";
 
 const DESKTOP_ORIGINS = new Set([
   "http://tauri.localhost",
@@ -14,8 +15,12 @@ const DESKTOP_ORIGINS = new Set([
   "http://127.0.0.1:1420",
 ]);
 
-export function createApp(store: NoteStore, options: { token?: string | null } = {}): Hono {
+export function createApp(
+  store: NoteStore,
+  options: { token?: string | null; vault?: VaultStore } = {},
+): Hono {
   const app = new Hono();
+  const vault: LocalVault = (options.vault ?? new LocalVault(store)) as LocalVault;
   const token = options.token === undefined ? process.env.MYNOTE_TOKEN : options.token || undefined;
 
   app.use("/api/*", cors({
@@ -48,7 +53,7 @@ export function createApp(store: NoteStore, options: { token?: string | null } =
     const archived = c.req.query("archived") === "1";
     const kindRaw = c.req.query("kind")?.trim() ?? "";
     if (kindRaw && !isKind(kindRaw)) throw new StoreError(400, "筆記類型不正確");
-    return c.json(store.list({
+    return c.json(vault.listNotes({
       q: c.req.query("q"),
       tag: c.req.query("tag"),
       archived,
@@ -58,20 +63,20 @@ export function createApp(store: NoteStore, options: { token?: string | null } =
 
   app.post("/api/notes", async (c) => {
     const body = await jsonBody<NotePatch & { tags?: string[] }>(c);
-    return c.json(store.create(body), 201);
+    return c.json(vault.createNote(body), 201);
   });
 
   app.get("/api/board", (c) => c.json(store.board()));
 
-  app.get("/api/notes/:id", (c) => c.json(store.get(c.req.param("id"))));
+  app.get("/api/notes/:id", (c) => c.json(vault.getDetail(c.req.param("id"))));
 
   app.patch("/api/notes/:id", async (c) => {
     const body = await jsonBody<NotePatch>(c);
-    return c.json(store.update(c.req.param("id"), body));
+    return c.json(vault.updateNote(c.req.param("id"), body));
   });
 
   app.delete("/api/notes/:id", (c) => {
-    store.remove(c.req.param("id"));
+    vault.remove(c.req.param("id"));
     return c.body(null, 204);
   });
 
