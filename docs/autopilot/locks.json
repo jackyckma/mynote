@@ -4,8 +4,8 @@
     "T-0607": {
       "by": "maker",
       "since": "2026-12-17T07:05:00.000Z",
-      "branch": null,
-      "pr": null
+      "branch": "cursor/t-0607-save-pending-state",
+      "pr": "https://github.com/jackyckma/mynote/pull/22"
     }
   }
 }
