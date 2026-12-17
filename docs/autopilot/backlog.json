@@ -507,13 +507,18 @@
         "T-0606"
       ],
       "flag": null,
-      "status": "in_review",
+      "status": "done",
       "retries": 0,
       "feedback": [
         {
           "at": "2026-12-17T07:10:00.000Z",
           "by": "maker",
           "msg": "PR https://github.com/jackyckma/mynote/pull/22 — data-save-state pending/saved/error"
+        },
+        {
+          "at": "2026-12-17T08:06:13.000Z",
+          "by": "checker",
+          "message": "PR #22 merged after verify-all green."
         }
       ]
     },
