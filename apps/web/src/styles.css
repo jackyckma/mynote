@@ -212,6 +212,9 @@ a:focus-visible {
 .mode-switch button.is-on { background: #2c2118; color: #f8f1e8; }
 .mode-switch, .save-state { flex-shrink: 0; }
 .save-state { margin-left: auto; font-size: 12px; letter-spacing: 0.08em; color: #8d3b45; white-space: nowrap; }
+.save-state[data-save-state="pending"] { color: #5c6b7a; }
+.save-state[data-save-state="saved"] { color: #4a6b52; }
+.save-state[data-save-state="error"] { color: #8d3b45; font-weight: 600; }
 .editor-grid { display: grid; min-height: 0; flex: 1; }
 .editor-grid.is-split { grid-template-columns: 1fr 1fr; }
 .source, .preview { min-height: 0; overflow: auto; padding: 12px 18px 48px; }

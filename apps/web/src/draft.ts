@@ -2,9 +2,13 @@ import { reconcileNote } from "@mynote/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type NoteDetail } from "./api";
 
+/** Values for `.save-state` `data-save-state` in the write toolbar (pending / saved / error). */
+export type DraftSaveState = "idle" | "pending" | "saved" | "error";
+
 export function useDraftSaver(id: string, onSaved?: () => void) {
   const [note, setNote] = useState<NoteDetail | null>(null);
   const [status, setStatus] = useState("讀取紙張…");
+  const [saveState, setSaveState] = useState<DraftSaveState>("idle");
   const [error, setError] = useState("");
   const noteRef = useRef<NoteDetail | null>(null);
   const revisions = useRef<Record<string, string>>({});
@@ -50,8 +54,11 @@ export function useDraftSaver(id: string, onSaved?: () => void) {
       noteRef.current = next;
       setNote(next);
     };
+    setSaveState("pending");
+    setStatus("儲存中");
     try {
       finish(await api.patch(draft.id, payload));
+      setSaveState("saved");
       setStatus("已收好");
       setError("");
       onSavedRef.current?.();
@@ -65,11 +72,13 @@ export function useDraftSaver(id: string, onSaved?: () => void) {
             && fresh.pinned === sent.pinned && fresh.archived === sent.archived;
           if (same) {
             finish(fresh);
+            setSaveState("saved");
             setStatus("已收好");
             setError("");
             return;
           }
           finish(await api.patch(draft.id, { ...payload, expectedUpdatedAt: fresh.updatedAt }));
+          setSaveState("saved");
           setStatus("已收好");
           setError("");
           onSavedRef.current?.();
@@ -77,6 +86,7 @@ export function useDraftSaver(id: string, onSaved?: () => void) {
         } catch (retry) {
           dirty.current = true;
           const message = retry instanceof Error ? retry.message : "儲存失敗";
+          setSaveState("error");
           setStatus(message);
           setError(message);
           return;
@@ -84,6 +94,7 @@ export function useDraftSaver(id: string, onSaved?: () => void) {
       }
       dirty.current = true;
       const message = reason instanceof Error ? reason.message : "儲存失敗";
+      setSaveState("error");
       setStatus(message);
       setError(message);
     }
@@ -110,6 +121,7 @@ export function useDraftSaver(id: string, onSaved?: () => void) {
       if (noteRef.current?.id === loaded.id && dirty.current) return;
       noteRef.current = loaded;
       setNote(loaded);
+      setSaveState("saved");
       setStatus("已攤開");
       setError("");
     }).catch((reason: Error) => {
@@ -169,5 +181,5 @@ export function useDraftSaver(id: string, onSaved?: () => void) {
     setNote(next);
   }, []);
 
-  return { note, status, error, edit, flush, adopt };
+  return { note, status, saveState, error, edit, flush, adopt };
 }
