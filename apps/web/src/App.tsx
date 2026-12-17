@@ -550,7 +550,7 @@ function WritePane({
               </button>
             ))}
           </div>
-          <span className="save-state">{status}</span>
+          <span className="save-state" data-save-state={draft.saveState}>{status}</span>
         </div>
         <MetadataPanel note={note} onPatch={patchMetadata} />
         <div className={`editor-grid is-${mode}`}>
