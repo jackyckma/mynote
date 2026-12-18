@@ -4,8 +4,8 @@
     "T-0502": {
       "by": "maker",
       "since": "2026-12-18T07:05:30.000Z",
-      "branch": null,
-      "pr": null
+      "branch": "cursor/T-0502-vaults-api",
+      "pr": "https://github.com/jackyckma/mynote/pull/25"
     }
   }
 }

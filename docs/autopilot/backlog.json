@@ -588,9 +588,15 @@
         "T-0501"
       ],
       "flag": null,
-      "status": "in_progress",
+      "status": "in_review",
       "retries": 0,
-      "feedback": []
+      "feedback": [
+        {
+          "at": "2026-12-18T07:10:00.000Z",
+          "by": "maker",
+          "message": "PR #25 opened; vault list/active API and orbita 503 stub for note routes"
+        }
+      ]
     },
     {
       "id": "T-0503",
