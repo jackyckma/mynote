@@ -21,6 +21,17 @@ export interface VaultPutInput {
   frontmatter?: Record<string, string>;
 }
 
+export const VAULT_DEFINITIONS = [
+  { id: "local", label: "本機" },
+  { id: "orbita", label: "Orbita" },
+] as const;
+
+export type VaultId = (typeof VAULT_DEFINITIONS)[number]["id"];
+
+export function isVaultId(id: string): id is VaultId {
+  return id === "local" || id === "orbita";
+}
+
 export interface VaultStore {
   list(): VaultListItem[];
   get(id: string): VaultNote;

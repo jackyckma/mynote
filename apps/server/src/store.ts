@@ -304,6 +304,14 @@ export class NoteStore {
     `).run(key, value);
   }
 
+  getActiveVault(): string {
+    return this.getSetting("activeVault") ?? "local";
+  }
+
+  setActiveVault(id: string): void {
+    this.setSetting("activeVault", id);
+  }
+
   list(query: { q?: string; tag?: string; archived?: boolean; kind?: NoteKind } = {}): NoteSummary[] {
     const q = query.q?.trim() ?? "";
     const tag = query.tag?.trim() ?? "";

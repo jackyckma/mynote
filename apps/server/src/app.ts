@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { NoteStore, StoreError, type NotePatch } from "./store.ts";
-import { LocalVault, type VaultStore } from "./vault.ts";
+import { isVaultId, LocalVault, VAULT_DEFINITIONS, type VaultStore } from "./vault.ts";
 
 const DESKTOP_ORIGINS = new Set([
   "http://tauri.localhost",
@@ -49,7 +49,30 @@ export function createApp(
 
   app.get("/api/health", (c) => c.json({ ok: true, notes: store.count() }));
 
+  app.get("/api/vaults", (c) => {
+    const active = store.getActiveVault();
+    return c.json({
+      vaults: VAULT_DEFINITIONS.map((entry) => ({ id: entry.id, label: entry.label })),
+      active,
+    });
+  });
+
+  app.put("/api/vaults/active", async (c) => {
+    const body = await jsonBody<{ id?: string }>(c);
+    const id = typeof body.id === "string" ? body.id.trim() : "";
+    if (!isVaultId(id)) throw new StoreError(400, "vault id 不正確");
+    store.setActiveVault(id);
+    return c.json({ active: id });
+  });
+
+  const requireLocalVault = () => {
+    if (store.getActiveVault() === "orbita") {
+      throw new StoreError(503, "Orbita 尚未接上，目前無法透過 API 讀寫筆記。");
+    }
+  };
+
   app.get("/api/notes", (c) => {
+    requireLocalVault();
     const archived = c.req.query("archived") === "1";
     const kindRaw = c.req.query("kind")?.trim() ?? "";
     if (kindRaw && !isKind(kindRaw)) throw new StoreError(400, "筆記類型不正確");
@@ -62,20 +85,26 @@ export function createApp(
   });
 
   app.post("/api/notes", async (c) => {
+    requireLocalVault();
     const body = await jsonBody<NotePatch & { tags?: string[] }>(c);
     return c.json(vault.createNote(body), 201);
   });
 
   app.get("/api/board", (c) => c.json(store.board()));
 
-  app.get("/api/notes/:id", (c) => c.json(vault.getDetail(c.req.param("id"))));
+  app.get("/api/notes/:id", (c) => {
+    requireLocalVault();
+    return c.json(vault.getDetail(c.req.param("id")));
+  });
 
   app.patch("/api/notes/:id", async (c) => {
+    requireLocalVault();
     const body = await jsonBody<NotePatch>(c);
     return c.json(vault.updateNote(c.req.param("id"), body));
   });
 
   app.delete("/api/notes/:id", (c) => {
+    requireLocalVault();
     vault.remove(c.req.param("id"));
     return c.body(null, 204);
   });
