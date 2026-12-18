@@ -48,9 +48,9 @@
       "opened_at": "2026-12-03",
       "sla_days": 14,
       "unblocks": [],
-      "status": "open",
-      "decided_option": null,
-      "decided_note": null
+      "status": "decided",
+      "decided_option": "B",
+      "decided_note": "2026-12-18 由 hub 關閉：應用已於 2026-12-04 部署於 Coolify，此紀錄為既成事實而非新創辦人決策。存取由 Coolify HTTP basic auth 保護，非 MYNOTE_TOKEN；在 MYNOTE_TOKEN 未設定前不得關閉 basic auth。"
     },
     {
       "id": "D-002",
