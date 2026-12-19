@@ -682,9 +682,15 @@
         "T-0504"
       ],
       "flag": null,
-      "status": "in_progress",
+      "status": "in_review",
       "retries": 0,
-      "feedback": []
+      "feedback": [
+        {
+          "at": "2026-12-19T19:08:00.000Z",
+          "by": "maker",
+          "message": "PR #28 opened; vault switcher, Orbita type-filter gap"
+        }
+      ]
     },
     {
       "id": "T-0506",
