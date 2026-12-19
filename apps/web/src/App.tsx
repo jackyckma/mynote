@@ -55,8 +55,13 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [noteWindowStart, setNoteWindowStart] = useState(0);
   const NOTE_WINDOW_SIZE = 40;
+  const [activeVault, setActiveVault] = useState<"local" | "orbita">("local");
 
   const refresh = useCallback(() => setTick((value) => value + 1), []);
+
+  useEffect(() => {
+    api.vaults().then((response) => setActiveVault(response.active)).catch(() => setActiveVault("local"));
+  }, []);
 
   useEffect(() => {
     const handle = window.setTimeout(() => {
@@ -152,19 +157,47 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
             <span>找一張紙</span>
             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="標題或內文" />
           </label>
-          <div className="tag-row" data-filter="kind">
-            <button type="button" className={kindFilter === "" ? "is-on" : ""} onClick={() => setKindFilter("")}>全部</button>
+          <label className="vault-switch">
+            <span>存放處</span>
+            <select
+              data-vault-switcher
+              className="touch-target"
+              value={activeVault}
+              onChange={(event) => {
+                const id = event.target.value as "local" | "orbita";
+                if (id === activeVault) return;
+                void api.setActiveVault(id)
+                  .then((result) => {
+                    setActiveVault(result.active);
+                    if (id === "orbita") setKindFilter("");
+                    refresh();
+                  })
+                  .catch((reason: Error) => setError(reason.message));
+              }}
+            >
+              <option value="local">本機</option>
+              <option value="orbita">Orbita</option>
+            </select>
+          </label>
+          <div className="tag-row" data-filter="kind" data-orbita-kind-disabled={activeVault === "orbita" ? "true" : undefined}>
+            <button type="button" className={kindFilter === "" ? "is-on" : ""} disabled={activeVault === "orbita"} onClick={() => setKindFilter("")}>全部</button>
             {NOTE_TYPES.map((entry) => (
               <button
                 key={entry.id}
                 type="button"
                 className={kindFilter === entry.id ? "is-on" : ""}
+                disabled={activeVault === "orbita"}
                 onClick={() => setKindFilter(entry.id)}
               >
                 {entry.label}
               </button>
             ))}
           </div>
+          {activeVault === "orbita" ? (
+            <p className="orbita-gap" data-orbita-gap="type-filter">
+              Orbita 的 note_list 不能依類型篩選，類型按鈕已停用。
+            </p>
+          ) : null}
           <div className="tag-row">
             <button className={tag === "" ? "is-on" : ""} onClick={() => setTag("")}>全部</button>
             {tags.map((name) => (
