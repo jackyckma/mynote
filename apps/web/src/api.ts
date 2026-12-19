@@ -99,7 +99,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return payload as T;
 }
 
+export type VaultId = "local" | "orbita";
+
+export interface VaultListResponse {
+  vaults: { id: VaultId; label: string }[];
+  active: VaultId;
+}
+
 export const api = {
+  vaults: () => request<VaultListResponse>("/api/vaults"),
+  setActiveVault: (id: VaultId) =>
+    request<{ active: VaultId }>("/api/vaults/active", { method: "PUT", body: JSON.stringify({ id }) }),
   notes: (query: { q?: string; tag?: string; archived?: boolean; kind?: NoteKind } = {}) => {
     const params = new URLSearchParams();
     if (query.q) params.set("q", query.q);
