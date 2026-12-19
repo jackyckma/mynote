@@ -1,5 +1,6 @@
 import type { NoteKind, ReadStatus } from "@mynote/core";
-import { NoteStore, type NoteDetail, type NotePatch, type NoteSummary } from "./store.ts";
+import { NoteStore, StoreError, type NoteDetail, type NotePatch, type NoteSummary } from "./store.ts";
+import { OrbitaMcpClient, OrbitaMcpError, type OrbitaListItem } from "./orbita-mcp.ts";
 
 export interface VaultListItem {
   id: string;
@@ -33,12 +34,12 @@ export function isVaultId(id: string): id is VaultId {
 }
 
 export interface VaultStore {
-  list(): VaultListItem[];
-  get(id: string): VaultNote;
-  search(query: string, topK?: number): VaultListItem[];
-  put(input: VaultPutInput): VaultNote;
-  link(fromId: string, toId: string, rel: string): NoteDetail;
-  remove(id: string): void;
+  list(): Promise<VaultListItem[]>;
+  get(id: string): Promise<VaultNote>;
+  search(query: string, topK?: number): Promise<VaultListItem[]>;
+  put(input: VaultPutInput): Promise<VaultNote>;
+  link(fromId: string, toId: string, rel: string): Promise<NoteDetail>;
+  remove(id: string): Promise<void>;
 }
 
 const FRONTMATTER_STORE_KEYS: Array<{ fm: string; store: keyof NotePatch | "kind" }> = [
@@ -121,11 +122,11 @@ export class LocalVault implements VaultStore {
     return this.store.update(id, patch);
   }
 
-  list(): VaultListItem[] {
+  async list(): Promise<VaultListItem[]> {
     return this.store.list({ archived: true }).map(toListItem);
   }
 
-  get(id: string): VaultNote {
+  async get(id: string): Promise<VaultNote> {
     const detail = this.store.get(id);
     return {
       id: detail.id,
@@ -135,7 +136,7 @@ export class LocalVault implements VaultStore {
     };
   }
 
-  search(query: string, topK = 20): VaultListItem[] {
+  async search(query: string, topK = 20): Promise<VaultListItem[]> {
     const q = query.trim();
     if (!q) return [];
     return this.store.list({ q, archived: true })
@@ -143,7 +144,7 @@ export class LocalVault implements VaultStore {
       .map(toListItem);
   }
 
-  put(input: VaultPutInput): VaultNote {
+  async put(input: VaultPutInput): Promise<VaultNote> {
     const metaPatch = frontmatterToPatch(input.frontmatter);
     const title = input.title;
     const body = input.body;
@@ -177,11 +178,190 @@ export class LocalVault implements VaultStore {
     };
   }
 
-  link(fromId: string, toId: string, rel: string): NoteDetail {
+  async link(fromId: string, toId: string, rel: string): Promise<NoteDetail> {
     return this.store.addLink(fromId, toId, rel);
   }
 
-  remove(id: string): void {
+  async remove(id: string): Promise<void> {
     this.store.remove(id);
   }
+}
+
+const ORBITA_SEARCH_MAX = 20;
+
+function orbitaItemToListItem(item: OrbitaListItem): VaultListItem {
+  return { id: item.id, title: item.title, updatedAt: item.updated_at };
+}
+
+function flattenFrontmatter(value: unknown): Record<string, string> {
+  if (!value || typeof value !== "object") return {};
+  const fm: Record<string, string> = {};
+  for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
+    if (raw === null || raw === undefined) continue;
+    fm[key] = String(raw);
+  }
+  return fm;
+}
+
+function parseOrbitaNotePayload(payload: unknown, fallbackId?: string): VaultNote {
+  if (!payload || typeof payload !== "object") {
+    throw new OrbitaMcpError("Orbita 回傳的筆記格式不正確");
+  }
+  const row = payload as Record<string, unknown>;
+  const id = typeof row.id === "string" ? row.id : fallbackId;
+  if (!id) throw new OrbitaMcpError("Orbita 回傳的筆記缺少 id");
+  const title = typeof row.title === "string" ? row.title : "";
+  const body = typeof row.body === "string" ? row.body : "";
+  const frontmatter = flattenFrontmatter(row.frontmatter);
+  return { id, title, body, frontmatter };
+}
+
+function parseOrbitaListPayload(payload: unknown): VaultListItem[] {
+  if (!Array.isArray(payload)) return [];
+  const items: VaultListItem[] = [];
+  for (const entry of payload) {
+    if (!entry || typeof entry !== "object") continue;
+    const row = entry as Record<string, unknown>;
+    const id = typeof row.id === "string" ? row.id : "";
+    if (!id) continue;
+    const title = typeof row.title === "string" ? row.title : "";
+    const updatedAt = typeof row.updated_at === "string"
+      ? row.updated_at
+      : typeof row.updatedAt === "string"
+        ? row.updatedAt
+        : new Date().toISOString();
+    items.push({ id, title, updatedAt });
+  }
+  return items;
+}
+
+export function vaultNoteToNoteDetail(note: VaultNote): NoteDetail {
+  const updatedAt = note.frontmatter.saved_on ?? new Date().toISOString();
+  const metaPatch = frontmatterToPatch(note.frontmatter);
+  const kind = (metaPatch.kind ?? "note") as NoteKind;
+  return {
+    id: note.id,
+    title: note.title,
+    body: note.body,
+    excerpt: note.body.slice(0, 120),
+    columnKey: "inbox",
+    paper: "cream",
+    pinned: false,
+    archived: false,
+    posX: null,
+    posY: null,
+    width: null,
+    height: null,
+    sortOrder: 0,
+    createdAt: updatedAt,
+    updatedAt,
+    kind,
+    url: metaPatch.url ?? null,
+    source: metaPatch.source ?? null,
+    author: metaPatch.author ?? null,
+    publishedOn: metaPatch.publishedOn ?? null,
+    savedOn: metaPatch.savedOn ?? updatedAt,
+    readStatus: metaPatch.readStatus ?? "unread",
+    dueOn: metaPatch.dueOn ?? null,
+    status: metaPatch.status ?? null,
+    priority: metaPatch.priority ?? null,
+    topic: metaPatch.topic ?? null,
+    sourceUrl: metaPatch.sourceUrl ?? null,
+    confidence: metaPatch.confidence ?? null,
+    tags: [],
+    snippet: "",
+    links: [],
+    backlinks: [],
+  };
+}
+
+export function vaultListItemToSummary(item: VaultListItem, snippet = ""): NoteSummary {
+  return {
+    id: item.id,
+    title: item.title,
+    excerpt: "",
+    columnKey: "inbox",
+    paper: "cream",
+    pinned: false,
+    archived: false,
+    posX: null,
+    posY: null,
+    width: null,
+    height: null,
+    sortOrder: 0,
+    createdAt: item.updatedAt,
+    updatedAt: item.updatedAt,
+    kind: "note",
+    url: null,
+    source: null,
+    author: null,
+    publishedOn: null,
+    savedOn: item.updatedAt,
+    readStatus: "unread",
+    dueOn: null,
+    status: null,
+    priority: null,
+    topic: null,
+    sourceUrl: null,
+    confidence: null,
+    tags: [],
+    snippet,
+  };
+}
+
+export class OrbitaVault implements VaultStore {
+  private readonly client: OrbitaMcpClient;
+
+  constructor(client: OrbitaMcpClient = new OrbitaMcpClient()) {
+    this.client = client;
+  }
+
+  async list(): Promise<VaultListItem[]> {
+    const rows = await this.client.listNotes();
+    return rows.map(orbitaItemToListItem);
+  }
+
+  async get(id: string): Promise<VaultNote> {
+    const raw = await this.client.getNote(id);
+    return parseOrbitaNotePayload(raw, id);
+  }
+
+  async search(query: string, topK = ORBITA_SEARCH_MAX): Promise<VaultListItem[]> {
+    const q = query.trim();
+    if (!q) return [];
+    const capped = Math.min(topK, ORBITA_SEARCH_MAX);
+    const raw = await this.client.searchNotes(q, capped);
+    return parseOrbitaListPayload(raw);
+  }
+
+  async put(input: VaultPutInput): Promise<VaultNote> {
+    const body = input.body ?? "";
+    if (!body.trim()) {
+      throw new StoreError(422, "Orbita 不接受空的筆記內文");
+    }
+    const raw = await this.client.putNote({
+      id: input.id,
+      title: input.title,
+      body,
+      frontmatter: input.frontmatter,
+    });
+    return parseOrbitaNotePayload(raw, input.id);
+  }
+
+  async link(fromId: string, toId: string, rel: string): Promise<NoteDetail> {
+    await this.client.linkNotes(fromId, toId, rel);
+    const note = await this.get(fromId);
+    return vaultNoteToNoteDetail(note);
+  }
+
+  async remove(_id: string): Promise<void> {
+    throw new StoreError(501, "Orbita MCP 沒有刪除筆記的工具，無法刪除。");
+  }
+}
+
+export function mapOrbitaMcpError(error: OrbitaMcpError): StoreError {
+  const message = error.message;
+  const lacksKey = message.includes("缺少伺服器 Orbita 設定");
+  const status = lacksKey ? 503 : (error.status && error.status >= 400 && error.status < 600 ? error.status : 502);
+  return new StoreError(status, message);
 }

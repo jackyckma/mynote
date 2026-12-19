@@ -2,8 +2,18 @@ import { buildStoredZip, isKind, type NoteKind } from "@mynote/core";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
+import { OrbitaMcpClient, OrbitaMcpError } from "./orbita-mcp.ts";
 import { NoteStore, StoreError, type NotePatch } from "./store.ts";
-import { isVaultId, LocalVault, VAULT_DEFINITIONS, type VaultStore } from "./vault.ts";
+import {
+  isVaultId,
+  LocalVault,
+  OrbitaVault,
+  VAULT_DEFINITIONS,
+  mapOrbitaMcpError,
+  vaultListItemToSummary,
+  vaultNoteToNoteDetail,
+  type VaultPutInput,
+} from "./vault.ts";
 
 const DESKTOP_ORIGINS = new Set([
   "http://tauri.localhost",
@@ -17,11 +27,28 @@ const DESKTOP_ORIGINS = new Set([
 
 export function createApp(
   store: NoteStore,
-  options: { token?: string | null; vault?: VaultStore } = {},
+  options: {
+    token?: string | null;
+    vault?: LocalVault;
+    orbitaVault?: OrbitaVault;
+  } = {},
 ): Hono {
   const app = new Hono();
-  const vault: LocalVault = (options.vault ?? new LocalVault(store)) as LocalVault;
+  const localVault: LocalVault = options.vault ?? new LocalVault(store);
+  const orbitaVault: OrbitaVault = options.orbitaVault
+    ?? new OrbitaVault(new OrbitaMcpClient());
   const token = options.token === undefined ? process.env.MYNOTE_TOKEN : options.token || undefined;
+
+  const isOrbitaActive = () => store.getActiveVault() === "orbita";
+
+  const runOrbita = async <T>(fn: () => Promise<T>): Promise<T> => {
+    try {
+      return await fn();
+    } catch (error) {
+      if (error instanceof OrbitaMcpError) throw mapOrbitaMcpError(error);
+      throw error;
+    }
+  };
 
   app.use("/api/*", cors({
     origin: (origin) => (DESKTOP_ORIGINS.has(origin) ? origin : null),
@@ -40,7 +67,7 @@ export function createApp(
 
   app.onError((error, c) => {
     if (error instanceof StoreError) {
-      return c.json({ error: error.message }, error.status as 400 | 401 | 404 | 409 | 422 | 500 | 504);
+      return c.json({ error: error.message }, error.status as 400 | 401 | 404 | 409 | 422 | 500 | 501 | 502 | 503 | 504);
     }
     if (error instanceof HTTPException) return c.json({ error: error.message }, error.status);
     console.error(error);
@@ -65,18 +92,18 @@ export function createApp(
     return c.json({ active: id });
   });
 
-  const requireLocalVault = () => {
-    if (store.getActiveVault() === "orbita") {
-      throw new StoreError(503, "Orbita 尚未接上，目前無法透過 API 讀寫筆記。");
+  app.get("/api/notes", async (c) => {
+    if (isOrbitaActive()) {
+      const q = c.req.query("q")?.trim() ?? "";
+      const items = await runOrbita(() => (
+        q ? orbitaVault.search(q) : orbitaVault.list()
+      ));
+      return c.json(items.map((item) => vaultListItemToSummary(item)));
     }
-  };
-
-  app.get("/api/notes", (c) => {
-    requireLocalVault();
     const archived = c.req.query("archived") === "1";
     const kindRaw = c.req.query("kind")?.trim() ?? "";
     if (kindRaw && !isKind(kindRaw)) throw new StoreError(400, "筆記類型不正確");
-    return c.json(vault.listNotes({
+    return c.json(localVault.listNotes({
       q: c.req.query("q"),
       tag: c.req.query("tag"),
       archived,
@@ -85,27 +112,48 @@ export function createApp(
   });
 
   app.post("/api/notes", async (c) => {
-    requireLocalVault();
     const body = await jsonBody<NotePatch & { tags?: string[] }>(c);
-    return c.json(vault.createNote(body), 201);
+    if (isOrbitaActive()) {
+      const saved = await runOrbita(() => orbitaVault.put({
+        title: body.title,
+        body: body.body ?? "",
+        frontmatter: patchToFrontmatter(body),
+      }));
+      return c.json(vaultNoteToNoteDetail(saved), 201);
+    }
+    return c.json(localVault.createNote(body), 201);
   });
 
   app.get("/api/board", (c) => c.json(store.board()));
 
-  app.get("/api/notes/:id", (c) => {
-    requireLocalVault();
-    return c.json(vault.getDetail(c.req.param("id")));
+  app.get("/api/notes/:id", async (c) => {
+    const id = c.req.param("id");
+    if (isOrbitaActive()) {
+      const note = await runOrbita(() => orbitaVault.get(id));
+      return c.json(vaultNoteToNoteDetail(note));
+    }
+    return c.json(localVault.getDetail(id));
   });
 
   app.patch("/api/notes/:id", async (c) => {
-    requireLocalVault();
+    const id = c.req.param("id");
     const body = await jsonBody<NotePatch>(c);
-    return c.json(vault.updateNote(c.req.param("id"), body));
+    if (isOrbitaActive()) {
+      const existing = await runOrbita(() => orbitaVault.get(id));
+      const merged = mergeOrbitaPatch(existing, body);
+      const saved = await runOrbita(() => orbitaVault.put({ id, ...merged }));
+      return c.json(vaultNoteToNoteDetail(saved));
+    }
+    return c.json(localVault.updateNote(id, body));
   });
 
-  app.delete("/api/notes/:id", (c) => {
-    requireLocalVault();
-    vault.remove(c.req.param("id"));
+  app.delete("/api/notes/:id", async (c) => {
+    const id = c.req.param("id");
+    if (isOrbitaActive()) {
+      await runOrbita(() => orbitaVault.remove(id));
+      return c.body(null, 204);
+    }
+    await localVault.remove(id);
     return c.body(null, 204);
   });
 
@@ -121,7 +169,12 @@ export function createApp(
   app.post("/api/notes/:id/links", async (c) => {
     const body = await jsonBody<{ toId?: string; kind?: string }>(c);
     if (!body.toId) throw new StoreError(400, "缺少 toId");
-    return c.json(store.addLink(c.req.param("id"), body.toId, body.kind ?? "related"));
+    const rel = body.kind ?? "related";
+    if (isOrbitaActive()) {
+      const detail = await runOrbita(() => orbitaVault.link(c.req.param("id"), body.toId!, rel));
+      return c.json(detail);
+    }
+    return c.json(store.addLink(c.req.param("id"), body.toId, rel));
   });
 
   app.delete("/api/links/:id", (c) => {
@@ -165,6 +218,44 @@ export function createApp(
   });
 
   return app;
+}
+
+function patchToFrontmatter(patch: NotePatch): Record<string, string> | undefined {
+  const fm: Record<string, string> = {};
+  const pairs: Array<[keyof NotePatch, string]> = [
+    ["kind", "kind"],
+    ["url", "url"],
+    ["source", "source"],
+    ["author", "author"],
+    ["publishedOn", "published_on"],
+    ["savedOn", "saved_on"],
+    ["readStatus", "read_status"],
+    ["dueOn", "due_on"],
+    ["status", "status"],
+    ["priority", "priority"],
+    ["topic", "topic"],
+    ["sourceUrl", "source_url"],
+    ["confidence", "confidence"],
+  ];
+  for (const [field, fmKey] of pairs) {
+    if (!(field in patch)) continue;
+    const value = patch[field];
+    if (value === null || value === undefined || value === "") continue;
+    fm[fmKey] = String(value);
+  }
+  return Object.keys(fm).length > 0 ? fm : undefined;
+}
+
+function mergeOrbitaPatch(
+  existing: { title: string; body: string; frontmatter: Record<string, string> },
+  patch: NotePatch,
+): VaultPutInput {
+  const fm = { ...existing.frontmatter, ...patchToFrontmatter(patch) };
+  return {
+    title: patch.title !== undefined ? patch.title : existing.title,
+    body: patch.body !== undefined ? patch.body : existing.body,
+    frontmatter: fm,
+  };
 }
 
 async function jsonBody<T>(c: { req: { json: () => Promise<T> } }): Promise<T> {
