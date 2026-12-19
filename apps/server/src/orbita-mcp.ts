@@ -102,7 +102,7 @@ export class OrbitaMcpClient {
   private apiKey(): string {
     const key = process.env.ORBITA_API_KEY;
     if (!key) {
-      throw new OrbitaMcpError("缺少伺服器 Orbita 設定（ORBITA_API_KEY 未設定）");
+      throw new OrbitaMcpError("缺少伺服器 Orbita 設定，目前無法讀寫遠端筆記。");
     }
     return key;
   }
