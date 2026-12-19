@@ -651,13 +651,18 @@
         "T-0503"
       ],
       "flag": null,
-      "status": "in_review",
+      "status": "done",
       "retries": 0,
       "feedback": [
         {
           "at": "2026-12-19T07:08:00.000Z",
           "by": "maker",
           "message": "PR #27 opened; OrbitaVault + orbita-active API routing; agent-verify green"
+        },
+        {
+          "at": "2026-12-19T08:05:20.000Z",
+          "by": "checker",
+          "message": "PR #27 merged after verify-all green."
         }
       ]
     },
