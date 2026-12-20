@@ -95,10 +95,21 @@ export function createApp(
   app.get("/api/notes", async (c) => {
     if (isOrbitaActive()) {
       const q = c.req.query("q")?.trim() ?? "";
-      const items = await runOrbita(() => (
-        q ? orbitaVault.search(q) : orbitaVault.list()
-      ));
-      return c.json(items.map((item) => vaultListItemToSummary(item)));
+      if (q) {
+        const items = await runOrbita(() => orbitaVault.search(q));
+        return c.json(items.map((item) => vaultListItemToSummary(item)));
+      }
+      const kindRaw = c.req.query("kind")?.trim() ?? "";
+      const typeRaw = c.req.query("type")?.trim() ?? "";
+      const cursor = c.req.query("cursor")?.trim() ?? "";
+      if (kindRaw && !isKind(kindRaw)) throw new StoreError(400, "筆記類型不正確");
+      const listQuery: { kind?: string; type?: string; cursor?: string } = {};
+      if (kindRaw) listQuery.kind = kindRaw;
+      if (typeRaw) listQuery.type = typeRaw;
+      if (cursor) listQuery.cursor = cursor;
+      const page = await runOrbita(() => orbitaVault.list(listQuery));
+      if (page.nextCursor) c.header("X-Orbita-Next-Cursor", page.nextCursor);
+      return c.json(page.items.map((item) => vaultListItemToSummary(item)));
     }
     const archived = c.req.query("archived") === "1";
     const kindRaw = c.req.query("kind")?.trim() ?? "";

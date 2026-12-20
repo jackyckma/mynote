@@ -55,6 +55,17 @@ export interface OrbitaListItem {
   frontmatter?: Record<string, unknown>;
 }
 
+export interface OrbitaListQuery {
+  kind?: string;
+  type?: string;
+  project?: string;
+  status?: string;
+  updated_since?: string;
+  include_frontmatter?: boolean;
+  limit?: number;
+  cursor?: string;
+}
+
 export interface OrbitaListPage {
   notes: OrbitaListItem[];
   next_cursor?: string;
@@ -107,8 +118,18 @@ export class OrbitaMcpClient {
     this.fetchFn = options.fetch ?? fetch;
   }
 
-  async listNotes(): Promise<OrbitaListPage> {
-    const payload = await this.callNoteTool("note_list", { limit: ORBITA_LIST_LIMIT });
+  async listNotes(query: OrbitaListQuery = {}): Promise<OrbitaListPage> {
+    const args: Record<string, unknown> = {
+      limit: query.limit ?? ORBITA_LIST_LIMIT,
+      include_frontmatter: query.include_frontmatter ?? true,
+    };
+    if (query.kind) args.kind = query.kind;
+    if (query.type) args.type = query.type;
+    if (query.project) args.project = query.project;
+    if (query.status) args.status = query.status;
+    if (query.updated_since) args.updated_since = query.updated_since;
+    if (query.cursor) args.cursor = query.cursor;
+    const payload = await this.callNoteTool("note_list", args);
     return parseListPage(payload, "note_list");
   }
 

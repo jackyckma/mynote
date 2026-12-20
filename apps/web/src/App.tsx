@@ -46,6 +46,8 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState("");
   const [kindFilter, setKindFilter] = useState<NoteKind | "">("");
+  const [orbitaTypeFilter, setOrbitaTypeFilter] = useState("");
+  const [orbitaNextCursor, setOrbitaNextCursor] = useState<string | undefined>();
   const [archived, setArchived] = useState(false);
   const [error, setError] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -65,17 +67,27 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
 
   useEffect(() => {
     const handle = window.setTimeout(() => {
-      api.notes({ q: query, tag, archived, kind: kindFilter || undefined }).then(setNotes).catch((reason: Error) => {
+      api.notes({
+        q: query,
+        tag,
+        archived,
+        kind: kindFilter || undefined,
+        type: activeVault === "orbita" && orbitaTypeFilter ? orbitaTypeFilter : undefined,
+      }).then((result) => {
+        setNotes(result.notes);
+        setOrbitaNextCursor(result.nextCursor);
+      }).catch((reason: Error) => {
         setNotes([]);
+        setOrbitaNextCursor(undefined);
         setError(reason.message);
       });
     }, 180);
     return () => window.clearTimeout(handle);
-  }, [query, tag, kindFilter, archived, tick]);
+  }, [query, tag, kindFilter, orbitaTypeFilter, archived, tick, activeVault]);
 
   useEffect(() => {
     setNoteWindowStart(0);
-  }, [query, tag, kindFilter, archived, tick]);
+  }, [query, tag, kindFilter, orbitaTypeFilter, archived, tick]);
 
   const visibleNotes = useMemo(
     () => windowSlice(notes, noteWindowStart, NOTE_WINDOW_SIZE),
@@ -172,7 +184,8 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
                 void api.setActiveVault(id)
                   .then((result) => {
                     setActiveVault(result.active);
-                    if (id === "orbita") setKindFilter("");
+                    setOrbitaTypeFilter("");
+                    setOrbitaNextCursor(undefined);
                     setNotes([]);
                     refresh();
                   })
@@ -186,14 +199,13 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
               <option value="orbita">Orbita</option>
             </select>
           </label>
-          <div className="tag-row" data-filter="kind" data-orbita-kind-disabled={activeVault === "orbita" ? "true" : undefined}>
-            <button type="button" className={kindFilter === "" ? "is-on" : ""} disabled={activeVault === "orbita"} onClick={() => setKindFilter("")}>全部</button>
+          <div className="tag-row" data-filter="kind">
+            <button type="button" className={kindFilter === "" ? "is-on" : ""} onClick={() => setKindFilter("")}>全部</button>
             {NOTE_TYPES.map((entry) => (
               <button
                 key={entry.id}
                 type="button"
                 className={kindFilter === entry.id ? "is-on" : ""}
-                disabled={activeVault === "orbita"}
                 onClick={() => setKindFilter(entry.id)}
               >
                 {entry.label}
@@ -201,9 +213,19 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
             ))}
           </div>
           {activeVault === "orbita" ? (
-            <p className="orbita-gap" data-orbita-gap="type-filter">
-              Orbita 的 note_list 不能依類型篩選，類型按鈕已停用。
-            </p>
+            <div className="tag-row" data-filter="type">
+              <button type="button" className={orbitaTypeFilter === "" ? "is-on" : ""} onClick={() => setOrbitaTypeFilter("")}>全部類型</button>
+              {(["report", "instruction", "decision"] as const).map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  className={orbitaTypeFilter === name ? "is-on" : ""}
+                  onClick={() => setOrbitaTypeFilter(name)}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
           ) : null}
           <div className="tag-row">
             <button className={tag === "" ? "is-on" : ""} onClick={() => setTag("")}>全部</button>
@@ -216,25 +238,47 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
             連封存一起看
           </label>
           <div className="note-window-controls" data-note-window>
-            <button
-              type="button"
-              className="touch-target"
-              disabled={!canShiftNoteWindowBack}
-              onClick={() => setNoteWindowStart((start) => Math.max(0, start - NOTE_WINDOW_SIZE))}
-            >
-              較舊
-            </button>
-            <span>
-              {notes.length === 0 ? "0" : `${noteWindowStart + 1}–${noteWindowEnd}`} / {notes.length}
-            </span>
-            <button
-              type="button"
-              className="touch-target"
-              disabled={!canShiftNoteWindowForward}
-              onClick={() => setNoteWindowStart((start) => start + NOTE_WINDOW_SIZE)}
-            >
-              較新
-            </button>
+            {activeVault === "orbita" && orbitaNextCursor ? (
+              <button
+                type="button"
+                className="touch-target"
+                onClick={() => {
+                  void api.notes({
+                    q: query,
+                    kind: kindFilter || undefined,
+                    type: orbitaTypeFilter || undefined,
+                    cursor: orbitaNextCursor,
+                  }).then((result) => {
+                    setNotes((current) => [...current, ...result.notes]);
+                    setOrbitaNextCursor(result.nextCursor);
+                  }).catch((reason: Error) => setError(reason.message));
+                }}
+              >
+                載入更多
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="touch-target"
+                  disabled={!canShiftNoteWindowBack}
+                  onClick={() => setNoteWindowStart((start) => Math.max(0, start - NOTE_WINDOW_SIZE))}
+                >
+                  較舊
+                </button>
+                <span>
+                  {notes.length === 0 ? "0" : `${noteWindowStart + 1}–${noteWindowEnd}`} / {notes.length}
+                </span>
+                <button
+                  type="button"
+                  className="touch-target"
+                  disabled={!canShiftNoteWindowForward}
+                  onClick={() => setNoteWindowStart((start) => start + NOTE_WINDOW_SIZE)}
+                >
+                  較新
+                </button>
+              </>
+            )}
           </div>
           <ul className="note-list">
             {visibleNotes.map((note) => (

@@ -110,14 +110,37 @@ export const api = {
   vaults: () => request<VaultListResponse>("/api/vaults"),
   setActiveVault: (id: VaultId) =>
     request<{ active: VaultId }>("/api/vaults/active", { method: "PUT", body: JSON.stringify({ id }) }),
-  notes: (query: { q?: string; tag?: string; archived?: boolean; kind?: NoteKind } = {}) => {
+  notes: async (query: {
+    q?: string;
+    tag?: string;
+    archived?: boolean;
+    kind?: NoteKind;
+    type?: string;
+    cursor?: string;
+  } = {}): Promise<{ notes: NoteSummary[]; nextCursor?: string }> => {
     const params = new URLSearchParams();
     if (query.q) params.set("q", query.q);
     if (query.tag) params.set("tag", query.tag);
     if (query.kind) params.set("kind", query.kind);
+    if (query.type) params.set("type", query.type);
+    if (query.cursor) params.set("cursor", query.cursor);
     if (query.archived) params.set("archived", "1");
     const suffix = params.toString() ? `?${params}` : "";
-    return request<NoteSummary[]>(`/api/notes${suffix}`);
+    const headers = new Headers();
+    const response = await fetch(`${apiBase()}/api/notes${suffix}`, { headers });
+    if (!response.ok) {
+      const isJson = response.headers.get("content-type")?.includes("json");
+      const payload = isJson ? await response.json() : await response.text();
+      const message = isJson && payload && typeof payload === "object" && "error" in payload
+        ? String((payload as { error: unknown }).error)
+        : response.statusText;
+      const error = new Error(message) as Error & { status?: number };
+      error.status = response.status;
+      throw error;
+    }
+    const notes = (await response.json()) as NoteSummary[];
+    const nextCursor = response.headers.get("X-Orbita-Next-Cursor") ?? undefined;
+    return { notes, nextCursor: nextCursor || undefined };
   },
   note: (id: string) => request<NoteDetail>(`/api/notes/${id}`),
   create: (body: NotePatch) => request<NoteDetail>("/api/notes", { method: "POST", body: JSON.stringify(body) }),

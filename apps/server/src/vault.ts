@@ -1,11 +1,20 @@
-import type { NoteKind, ReadStatus } from "@mynote/core";
+import { isKind, type NoteKind, type ReadStatus } from "@mynote/core";
 import { NoteStore, StoreError, type NoteDetail, type NotePatch, type NoteSummary } from "./store.ts";
-import { OrbitaMcpClient, OrbitaMcpError, type OrbitaListItem } from "./orbita-mcp.ts";
+import { OrbitaMcpClient, OrbitaMcpError, type OrbitaListItem, type OrbitaListQuery } from "./orbita-mcp.ts";
+
+export type { OrbitaListQuery };
 
 export interface VaultListItem {
   id: string;
   title: string;
   updatedAt: string;
+  kind?: NoteKind;
+  orbitaType?: string;
+}
+
+export interface VaultListResult {
+  items: VaultListItem[];
+  nextCursor?: string;
 }
 
 export interface VaultNote {
@@ -34,7 +43,7 @@ export function isVaultId(id: string): id is VaultId {
 }
 
 export interface VaultStore {
-  list(): Promise<VaultListItem[]>;
+  list(query?: OrbitaListQuery): Promise<VaultListResult>;
   get(id: string): Promise<VaultNote>;
   search(query: string, topK?: number): Promise<VaultListItem[]>;
   put(input: VaultPutInput): Promise<VaultNote>;
@@ -122,8 +131,8 @@ export class LocalVault implements VaultStore {
     return this.store.update(id, patch);
   }
 
-  async list(): Promise<VaultListItem[]> {
-    return this.store.list({ archived: true }).map(toListItem);
+  async list(_query?: OrbitaListQuery): Promise<VaultListResult> {
+    return { items: this.store.list({ archived: true }).map(toListItem) };
   }
 
   async get(id: string): Promise<VaultNote> {
@@ -210,7 +219,11 @@ export class LocalVault implements VaultStore {
 const ORBITA_SEARCH_MAX = 20;
 
 function orbitaItemToListItem(item: OrbitaListItem): VaultListItem {
-  return { id: item.id, title: item.title ?? "", updatedAt: item.updated_at };
+  const fm = item.frontmatter;
+  const kindRaw = fm && typeof fm.kind === "string" ? fm.kind : undefined;
+  const kind = kindRaw && isKind(kindRaw) ? kindRaw : "note";
+  const orbitaType = fm && typeof fm.type === "string" ? fm.type : undefined;
+  return { id: item.id, title: item.title ?? "", updatedAt: item.updated_at, kind, orbitaType };
 }
 
 function flattenFrontmatter(value: unknown): Record<string, string> {
@@ -320,7 +333,7 @@ export function vaultListItemToSummary(item: VaultListItem, snippet = ""): NoteS
     sortOrder: 0,
     createdAt: item.updatedAt,
     updatedAt: item.updatedAt,
-    kind: "note",
+    kind: item.kind ?? "note",
     url: null,
     source: null,
     author: null,
@@ -345,9 +358,11 @@ export class OrbitaVault implements VaultStore {
     this.client = client;
   }
 
-  async list(): Promise<VaultListItem[]> {
-    const page = await this.client.listNotes();
-    return page.notes.map(orbitaItemToListItem);
+  async list(query: OrbitaListQuery = {}): Promise<VaultListResult> {
+    const page = await this.client.listNotes({ ...query, include_frontmatter: true });
+    const result: VaultListResult = { items: page.notes.map(orbitaItemToListItem) };
+    if (page.next_cursor) result.nextCursor = page.next_cursor;
+    return result;
   }
 
   async get(id: string): Promise<VaultNote> {
