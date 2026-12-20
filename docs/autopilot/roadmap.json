@@ -54,7 +54,7 @@
       "id": "E-04",
       "title": "筆記類型與 metadata",
       "goal": "筆記類型由一份設定列出，目前是 note、article、knowledge、task，之後只改這份清單即可增加類型。article 的預設欄位是 url、source、author、published_on、saved_on、read_status；task 是 due_on、status、priority；knowledge 是 topic、source_url、confidence（可省略）；note 沒有預設欄位。任何欄位都可改、可留空。metadata 面板顯示該類型的欄位。側欄可依類型篩選。Front matter 鍵維持平坦且穩定，之後一對一放進 Orbita 筆記的 frontmatter。",
-      "status": "approved",
+      "status": "done",
       "phase": "metadata",
       "decomposes_into": [
         "T-0401",
@@ -65,13 +65,13 @@
         "T-0406"
       ],
       "decisions": [],
-      "notes": "2026-12-09 創辦人延伸已核准的 E-04，status 維持 approved。T-0401 已於 PR #5 合併（kind 仍是 note|article，文章欄位已在 SQLite）。不要還原。T-0402 到 T-0405 尚未實作，已依類型模型改寫。T-0406 是側欄依類型篩選。JSON 沿用 T-0401 的 camelCase；front matter 用蛇形鍵。維持壓花紙，不要加 npm 依賴，不要換資料庫。不要碰 E-03。Maker 順序：E-04 類型 → E-06 → E-05 → E-07。"
+      "notes": "類型與 metadata 的 T-0401 到 T-0406 已合併。不要重做。不要碰 E-03。"
     },
     {
       "id": "E-05",
       "title": "多個 vault（暫時性設計）",
       "goal": "暫時的 vault 切換器：本機 vault 用自己的 SQLite（跟現在一樣），Orbita vault 經 https://api.get-orbita.com/v1/mcp 的 JSON-RPC 工具 note_list、note_get、note_search、note_put、note_link 讀寫。Orbita API 金鑰只放在伺服器環境變數 ORBITA_API_KEY，不進瀏覽器。vault 邊界收在一個 storage adapter，之後 UX 可以換。工具沒有的能力記在實作 PR 的 Orbita-side gaps，不要用爬頁或別的 URL 補。保留「送到 Orbita」：把一則本機筆記搬進 Orbita vault。",
-      "status": "approved",
+      "status": "done",
       "phase": "vault",
       "decomposes_into": [
         "T-0501",
@@ -84,7 +84,7 @@
       "decisions": [
         "D-002"
       ],
-      "notes": "2026-12-09 創辦人核准，並改成暫時性的多 vault。D-002 的方向 B 仍在，但不再等「API 還沒好」才拆任務。已核對 jackyckma/orbita main（tree bdf1bc6508030da250aacfa421650a19c310d3d1）：note_list 沒有參數，最多 50 筆，只有 id、title、updated_at，不能依 frontmatter 類型篩，也沒有 cursor；HTTP GET /notes?type= 看的是 frontmatter.type，不是 MCP，也不是 MyNote 的 kind，不要改打那條 HTTP；note_search 的 top_k 最大 20；note_put 拒絕空 body，frontmatter 整份取代；五個工具沒有刪除。這些寫進 T-0503，並在該任務的 PR 用標題 Orbita-side gaps 列出。不要逐筆 note_get 來假裝篩選或分頁。金鑰需要 notes:read 與 notes:write。不要碰 E-03。T-0608 未完成時不擋本史詩。"
+      "notes": "T-0501 到 T-0506 已合併。兩個 vault 與「送到 Orbita」留著。2026-12-20 再讀 jackyckma/orbita：note_list 已有 type、kind、project、status、updated_since、include_frontmatter、limit、cursor。E-05 當時寫的「note_list 沒有參數、不能篩、沒有 cursor」已過期，不要再依那段話停用類型篩選。仍成立的缺口：note_search 的 top_k 最大 20、沒有類型篩選；note_put 拒絕空 body、frontmatter 整份取代、成功不回 body；沒有刪除工具。後續窗口工作改走 E-08。金鑰仍只在伺服器 ORBITA_API_KEY。不要碰 E-03。"
     },
     {
       "id": "E-06",
@@ -100,15 +100,26 @@
         "T-0605",
         "T-0606",
         "T-0607",
-        "T-0608"
+        "T-0608",
+        "T-0611",
+        "T-0612",
+        "T-0613",
+        "T-0614",
+        "T-0615",
+        "T-0616",
+        "T-0617",
+        "T-0618",
+        "T-0619",
+        "T-0620",
+        "T-0621"
       ],
       "decisions": [],
-      "notes": "2026-12-09 創辦人核准。維持壓花紙與花草，不要換成通用後台。不要加 npm 依賴，也不要加 Playwright。驗收用既有的 node:test 與 grep。既有 max-width: 900px 的直向規則要留著。手機抽屜用 max-width: 700px。T-0608 維持 blocked，直到 docs/ux-audit-2026-12.md 存在；不要預先發明發現，也不要讓它擋住 E-05。Maker 順序：E-04 類型完成後才做本史詩。不要碰 E-03。"
+      "notes": "2026-12-09 創辦人核准。維持壓花紙與花草，不要換成通用後台，這一輪也不決定拿掉。不要加 npm 依賴，也不要加 Playwright。驗收用既有的 node:test 與 grep。既有 max-width: 900px 的直向規則要留著。手機抽屜用 max-width: 700px。2026-12-20 docs/ux-audit-2026-12.md 已重寫。T-0608 依自身說明把每個二級標題拆成 T-0611 到 T-0621。Goal 1 的窗口任務在 E-08，佇列上先於 E-07。不要碰 E-03。"
     },
     {
       "id": "E-07",
-      "title": "簡單 AI 助手",
-      "goal": "自動整理 Markdown、自動標籤、自動建議連到既有筆記的 [[連結]]、自動標題。一律先給建議，使用者接受才寫入，禁止默默改寫。D-003 已定方案 A：經 Orbita MCP assist_complete 呼叫模型。T-0701 到 T-0703 用假的供應者；T-0704 接上真供應者，供應者藏在 assistant 介面背後。",
+      "title": "簡單 AI 助手與網頁清理",
+      "goal": "Goal 2：協助基本清理，尤其是從網頁複製的文字。去掉廣告與導覽，建議標題與標籤，建議 [[連結]]。仍包含原本的整理 Markdown、自動標籤、自動連結、自動標題。一律先給建議，使用者接受才寫入，禁止默默改寫。D-003 方案 A：經 Orbita MCP assist_complete。T-0701 到 T-0703 用假的供應者；T-0704 接上真供應者。assist_complete 目前沒有 clean 任務，也沒有單次超過 20000 字的正文；缺的契約見 docs/ux-audit-2026-12.md。在契約補上之前，用現有 format、title、tags、links 合成清理建議，不要改走別家模型。",
       "status": "approved",
       "phase": "assistant",
       "decomposes_into": [
@@ -120,7 +131,39 @@
       "decisions": [
         "D-003"
       ],
-      "notes": "2026-12-09 創辦人核准。同日 D-003 決定 A：經 Orbita MCP assist_complete（https://api.get-orbita.com/v1/mcp，伺服器 ORBITA_API_KEY），一份預算、不新增模型金鑰；日後若需獨立模型，仍保持 provider 在 assistant 介面背後。T-0704 已 ready；實作前確認 jackyckma/orbita 已合併 assist_complete，驗收含 mock MCP 測試。不要為了 SDK 加 npm 依賴；若一定要，T-0704 停在 needs_human 並在 PR 註明。維持壓花紙。不要碰 E-03。Maker 在 E-05 之後才做本史詩。"
+      "notes": "2026-12-09 核准，2026-12-20 依創辦人 Goal 2 延伸：重用並重排 T-0701 到 T-0704，加上網頁清理。佇列在 E-08 的 Goal 1 任務之後。D-003 仍是方案 A，金鑰只在伺服器 ORBITA_API_KEY。T-0704 實作前確認 assist_complete 仍在；沒有 clean 任務時用 format 承擔去廣告與導覽，並在建議裡分開標題與標籤。禁止默默改寫。不要為了 SDK 加 npm 依賴。維持壓花紙。不要碰 E-03。"
+    },
+    {
+      "id": "E-08",
+      "title": "Orbita 窗口（Goal 1）",
+      "goal": "MyNote 是看 Orbita 檔案系統的窗口。兩個 vault 都留著。優先讓網頁與手機網頁好用：貼上文章成為 Orbita 知識；依類別瀏覽 Orbita 文件；查看知識、報告、票券、計畫、專案與記憶。金鑰只在伺服器。AI 不得默默改寫。Orbita 確認寫入之前不刪本機副本。",
+      "status": "approved",
+      "phase": "orbita-window",
+      "decomposes_into": [
+        "T-0801",
+        "T-0802",
+        "T-0803",
+        "T-0804",
+        "T-0805",
+        "T-0806",
+        "T-0807"
+      ],
+      "decisions": [
+        "D-002"
+      ],
+      "notes": "2026-12-20 創辦人核准，列為第一優先。先做網頁與約 390px 手機網頁。兩個 vault 都留。沒有要守住的舊邊界；之後可以併進 Orbita 或變成外掛，這一輪不做合併。先接上現在已有的 note_list 篩選與分頁，不要再寫過期的 Orbita-side gaps。需要 Orbita 新增契約的任務維持 blocked，並寫出契約名稱。維持壓花紙。不要加 Playwright。不要碰 E-03。Maker 先做本史詩，再做 E-06 的稽核任務與 E-07。"
+    },
+    {
+      "id": "E-09",
+      "title": "大型文件庫（Goal 3）",
+      "goal": "文件庫長到一萬到十萬則時，仍能看、能搜、能看出文件之間的關係。Obsidian 的關係圖只是參考之一。第一題是設計試作：寫出一萬則與十萬則的可量測目標，比較清單加面向、局部鄰近圖、全圖，並說明全圖在這個規模能不能用。",
+      "status": "approved",
+      "phase": "library",
+      "decomposes_into": [
+        "T-0901"
+      ],
+      "decisions": [],
+      "notes": "2026-12-20 創辦人核准，排在 Goal 1 與 Goal 2 之後。T-0901 只寫設計與量測，不先做全圖畫面。全圖在一萬則已難讀，十萬則時瀏覽器一次放不下全部節點與邊；Orbita 也沒有一次倒出全庫邊的工具。預設方向是清單加面向，加上目前這則的局部鄰近圖。缺 note_facets 與 note_graph 時，試作要寫明這兩個契約，不要假裝已經能量到十萬則的正式庫。不要碰 E-03。"
     }
   ]
 }

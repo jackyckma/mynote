@@ -537,7 +537,225 @@
         "T-0607"
       ],
       "flag": null,
-      "status": "blocked",
+      "status": "done",
+      "retries": 0,
+      "feedback": [
+        {
+          "at": "2026-12-20T17:20:00.000Z",
+          "by": "planner",
+          "message": "docs/ux-audit-2026-12.md 已存在。依任務說明把 11 個二級標題拆成 T-0611 到 T-0621。T-0501 已是 done，沒有改它的 deps。沒有改 apps/ 或 packages/。創辦人 2026-12-20 把 Goal 1 列為第一優先，所以 T-0801 到 T-0807 排在這些稽核任務前面。"
+        }
+      ]
+    },
+    {
+      "id": "T-0611",
+      "lane": "editor",
+      "phase": "ux",
+      "title": "切換 Orbita 失敗時不要留著本機清單",
+      "description": "切到 Orbita 之後清單仍是本機的紙。依 docs/ux-audit-2026-12.md。GET /api/notes 失敗時網頁把 notes 設成空陣列，並保留錯誤條。加上 data-vault-list-state，失敗為 error、成功為 ready。可改 apps/web/src/App.tsx。不要加 npm 依賴。",
+      "acceptance": [
+        "grep -q 'data-vault-list-state' apps/web/src/App.tsx",
+        "grep -q 'setNotes(\\[\\])' apps/web/src/App.tsx",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0608",
+        "T-0807"
+      ],
+      "status": "ready",
+      "flag": null,
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0612",
+      "lane": "editor",
+      "phase": "ux",
+      "title": "縮短貼上文章成為知識的步驟",
+      "description": "貼上文章變成 Orbita 知識要十次以上點擊。依 docs/ux-audit-2026-12.md。若 T-0803 已加上 data-paste-knowledge，這一題補上：建立後焦點在內文，方便立刻貼上；類型預設 knowledge。不要默默改內文。可改 apps/web/src/App.tsx。",
+      "acceptance": [
+        "grep -q 'data-paste-knowledge' apps/web/src/App.tsx",
+        "grep -q 'knowledge' apps/web/src/App.tsx",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0611"
+      ],
+      "status": "ready",
+      "flag": null,
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0613",
+      "lane": "editor",
+      "phase": "ux",
+      "title": "拿掉過期的 Orbita 類型篩選說明",
+      "description": "Orbita 存放處的類型按鈕被停用。依 docs/ux-audit-2026-12.md。確認 apps/web/src/App.tsx 不再出現 data-orbita-gap=\"type-filter\"，且 Orbita 存放處的類型按鈕不再 disabled。可改 apps/web/src/App.tsx。",
+      "acceptance": [
+        "! grep -q 'data-orbita-gap=\"type-filter\"' apps/web/src/App.tsx",
+        "grep -q 'data-filter=\"kind\"' apps/web/src/App.tsx",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0612"
+      ],
+      "status": "ready",
+      "flag": null,
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0614",
+      "lane": "editor",
+      "phase": "ux",
+      "title": "補上報告票券計畫的只讀入口",
+      "description": "畫面上沒有報告、票券、計畫或記憶。依 docs/ux-audit-2026-12.md。確認網頁同時有 data-orbita-browse=\"reports\"、plans、tickets、projects、memories。缺的就補上，只讀。可改 apps/web/src/App.tsx。",
+      "acceptance": [
+        "grep -q 'data-orbita-browse=\"reports\"' apps/web/src/App.tsx",
+        "grep -q 'data-orbita-browse=\"tickets\"' apps/web/src/App.tsx",
+        "grep -q 'data-orbita-browse=\"memories\"' apps/web/src/App.tsx",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0613"
+      ],
+      "status": "ready",
+      "flag": null,
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0615",
+      "lane": "editor",
+      "phase": "ux",
+      "title": "讓手機抽屜不再透明",
+      "description": "手機抽屜是透明的，字疊在卡片上。依 docs/ux-audit-2026-12.md。在 max-width: 700px 把 .sidebar 背景改成不透明紙色，例如 #f4e6d4 或既有 --paper。保留 data-drawer。可改 apps/web/src/styles.css。不要拿掉壓花紙。",
+      "acceptance": [
+        "grep -q 'max-width: 700px' apps/web/src/styles.css",
+        "grep -q 'data-drawer-close' apps/web/src/App.tsx",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0614"
+      ],
+      "status": "ready",
+      "flag": null,
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0616",
+      "lane": "editor",
+      "phase": "ux",
+      "title": "搜尋把標題吻合排到前面",
+      "description": "搜尋把標題吻合的那張排到最後。依 docs/ux-audit-2026-12.md。在 packages/core 新增 rankNoteSearch(notes, query)：標題含有 query 的在前，其餘在後，穩定排序。從 packages/core/src/index.ts 匯出。測試 packages/core/test/rank-search.test.ts：兩則都含「標本」、只有一則標題含「標本」時，標題吻合的排第一。側欄使用它。可改 packages/core/src/index.ts、packages/core/test/rank-search.test.ts、apps/web/src/App.tsx。",
+      "acceptance": [
+        "node --experimental-strip-types --test packages/core/test/rank-search.test.ts",
+        "grep -q 'rankNoteSearch' apps/web/src/App.tsx",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0615"
+      ],
+      "status": "ready",
+      "flag": null,
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0617",
+      "lane": "editor",
+      "phase": "ux",
+      "title": "預覽把雙方括號畫成可點連結",
+      "description": "預覽裡的雙方括號連結點不開。依 docs/ux-audit-2026-12.md。在 packages/core 新增 splitWikilinks(text)：把 [[標題]] 切成文字與連結片段。測試 packages/core/test/wikilink-preview.test.ts。預覽用按鈕 data-wikilink 打開標題相同的筆記。可改 packages/core、apps/web/src/rich.tsx、apps/web/src/App.tsx。",
+      "acceptance": [
+        "node --experimental-strip-types --test packages/core/test/wikilink-preview.test.ts",
+        "grep -q 'data-wikilink' apps/web/src/rich.tsx",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0616"
+      ],
+      "status": "ready",
+      "flag": null,
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0618",
+      "lane": "editor",
+      "phase": "ux",
+      "title": "把書寫頁鎖在視窗高度裡",
+      "description": "書寫頁被清單撐高，頂端列會捲走。依 docs/ux-audit-2026-12.md。寬度大於 900px 時 .stage 維持視窗高度，.sidebar 與 .main-pane 各自 overflow auto。加上 data-stage-lock。可改 apps/web/src/App.tsx、apps/web/src/styles.css。保留 max-width: 900px 規則。",
+      "acceptance": [
+        "grep -q 'data-stage-lock' apps/web/src/App.tsx",
+        "grep -q 'max-width: 900px' apps/web/src/styles.css",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0617"
+      ],
+      "status": "ready",
+      "flag": null,
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0619",
+      "lane": "editor",
+      "phase": "ux",
+      "title": "把送到 Orbita 從撕掉旁邊移開",
+      "description": "送到 Orbita 藏在撕掉旁邊。依 docs/ux-audit-2026-12.md。data-send-to-orbita 放到 .sheet-toolbar，不要放在 .meta-actions 裡與撕掉相鄰。失敗文字含「本機」。確認寫入前不刪本機。可改 apps/web/src/App.tsx、apps/web/src/styles.css。",
+      "acceptance": [
+        "grep -q 'sheet-toolbar' apps/web/src/App.tsx",
+        "grep -q 'data-send-to-orbita' apps/web/src/App.tsx",
+        "grep -q '本機' apps/web/src/App.tsx",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0618"
+      ],
+      "status": "ready",
+      "flag": null,
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0620",
+      "lane": "editor",
+      "phase": "ux",
+      "title": "提高頂欄淡字對比且保留壓花紙",
+      "description": "壓花紙可以留，但頂欄淡字要先看對比。依 docs/ux-audit-2026-12.md。頂欄文字改用較深或較亮、對比足夠的既有墨色或紙色，不要改成通用紫漸層後台。在 styles.css 留下註解 keep-embossed-paper。不要在這一題拿掉花草。可改 apps/web/src/styles.css。",
+      "acceptance": [
+        "grep -q 'keep-embossed-paper' apps/web/src/styles.css",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0619"
+      ],
+      "status": "ready",
+      "flag": null,
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0621",
+      "lane": "editor",
+      "phase": "ux",
+      "title": "更新 Orbita 用戶端註解與已提供的工具",
+      "description": "MyNote 還沒用上 Orbita 現在已經提供的工具。依 docs/ux-audit-2026-12.md。改 apps/server/src/orbita-mcp.ts 頂端註解：刪掉「note_list 沒有參數、不能篩、沒有 cursor」。改列現在仍缺的契約名稱：note_delete、note_put 回傳 body 與 frontmatter、note_search 篩選與分頁、note_facets、note_graph。可改 apps/server/src/orbita-mcp.ts。不要改 jackyckma/orbita。",
+      "acceptance": [
+        "grep -q 'note_facets' apps/server/src/orbita-mcp.ts",
+        "grep -q 'note_delete' apps/server/src/orbita-mcp.ts",
+        "! grep -q 'note_list has no parameters' apps/server/src/orbita-mcp.ts",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0620"
+      ],
+      "status": "ready",
+      "flag": null,
       "retries": 0,
       "feedback": []
     },
@@ -729,18 +947,169 @@
       ]
     },
     {
-      "id": "T-0701",
-      "lane": "editor",
-      "phase": "assistant",
-      "title": "助手介面與假的供應者",
-      "description": "在 packages/core/src/assistant.ts 定義 AssistantProvider.suggest，輸入 title、body、tags、notes（id 與 title），回傳 Promise，內容為 format（整理後的全文或 null）、tags（建議新增的標籤）、links（既有筆記的 title，用來做 [[連結]]）、title（建議標題或 null）。匯出 fakeAssistant，必須確定、不得打網路：每一行去掉列尾空白，全文以一個換行結尾，若與原文不同則 format 為整理後全文，否則 null；正文含「會議」且 tags 沒有會議時，建議 tags 為 [\"會議\"]，否則 []；其他筆記的標題出現在正文、且正文還沒有 [[該標題]] 時，依標題排序最多建議 3 個 links；title 為空或「未命名」、且正文有一級標題時，建議該標題文字，否則 null。匯出 applySuggestion(note, suggestion, part)，part 為 format、tags、links、title 之一，只改那一部分。links 是在正文末尾加上尚未存在的 [[標題]]。從 packages/core/src/index.ts 匯出。測試 packages/core/test/assistant.test.ts 覆蓋四種建議，以及 applySuggestion 在 part 為 links 時不改 title。不要接真的模型，不要加 npm 依賴。可改 packages/core/src/assistant.ts、packages/core/src/index.ts、packages/core/test/assistant.test.ts。做完跑 ./scripts/agent-verify.sh。",
+      "id": "T-0801",
+      "lane": "server",
+      "phase": "orbita-window",
+      "title": "讀懂 Orbita 清單與搜尋的真正回傳",
+      "description": "對應 docs/ux-audit-2026-12.md 發現「切到 Orbita 之後清單仍是本機的紙」。Orbita 的 note_list 回傳 {notes, next_cursor?}，note_search 回傳 {notes, retrieval, embedding}，不是陣列。改 apps/server/src/orbita-mcp.ts 與 vault.ts：listNotes 與 searchNotes 從 notes 陣列取值；有 next_cursor 就保留。listNotes 至少送 limit（1 到 200）。不要再寫「note_list 沒有參數、沒有 cursor」。activeVault 為 orbita 且 GET /api/notes 失敗時，網頁清空清單，不要繼續顯示上一個 vault 的紙。金鑰只讀 process.env.ORBITA_API_KEY，不得進入 apps/web。測試 apps/server/test/orbita-list-shape.test.ts：假 MCP 回傳 {notes:[{id,title,updated_at}]} 時 GET /api/notes 得到 1 筆；回傳 note_search 的 {notes:[...]} 時搜尋不是空的。可改 apps/server/src/orbita-mcp.ts、apps/server/src/vault.ts、apps/server/src/app.ts、apps/web/src/App.tsx、apps/server/test/orbita-list-shape.test.ts、既有 vault-orbita 測試若假資料形狀要改。不要加 npm 依賴。不要改 jackyckma/orbita。",
       "acceptance": [
-        "node --experimental-strip-types --test packages/core/test/assistant.test.ts",
-        "grep -q 'fakeAssistant' packages/core/src/index.ts",
+        "node --experimental-strip-types --test apps/server/test/orbita-list-shape.test.ts",
+        "grep -q 'next_cursor' apps/server/src/orbita-mcp.ts",
+        "! grep -R -q 'ORBITA_API_KEY' apps/web/src",
         "./scripts/agent-verify.sh"
       ],
       "deps": [
         "T-0506"
+      ],
+      "status": "ready",
+      "flag": null,
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0802",
+      "lane": "server",
+      "phase": "orbita-window",
+      "title": "Orbita 存放處依 kind 與 type 瀏覽並分頁",
+      "description": "對應 docs/ux-audit-2026-12.md 發現「Orbita 存放處的類型按鈕被停用」。note_list 現在接受 kind、type、project、status、updated_since、include_frontmatter、limit、cursor。OrbitaVault.list 把這些參數傳下去，include_frontmatter 必須為 true，才能在清單顯示類型。GET /api/notes 在 orbita 時接受 kind 與 type，不要丟掉。網頁在 Orbita 存放處重新啟用 data-filter=\"kind\"，拿掉 data-orbita-gap=\"type-filter\" 那段過期說明。另加 data-filter=\"type\"，至少能選 report、instruction、decision。有 next_cursor 時側欄能再載下一頁，不要一次假裝抓完全庫，也不要逐筆 note_get 來假裝篩選。測試 apps/server/test/orbita-list-filter.test.ts：假 MCP 收到 note_list 且 arguments.kind 為 knowledge、include_frontmatter 為 true；帶 cursor 時原樣轉送。金鑰不得進入瀏覽器。可改 apps/server/src/orbita-mcp.ts、apps/server/src/vault.ts、apps/server/src/app.ts、apps/web/src/App.tsx、apps/web/src/api.ts、apps/server/test/orbita-list-filter.test.ts。不要加 npm 依賴。",
+      "acceptance": [
+        "node --experimental-strip-types --test apps/server/test/orbita-list-filter.test.ts",
+        "grep -q 'include_frontmatter' apps/server/src/orbita-mcp.ts",
+        "grep -q 'data-filter=\"type\"' apps/web/src/App.tsx",
+        "! grep -q 'data-orbita-gap=\"type-filter\"' apps/web/src/App.tsx",
+        "! grep -R -q 'ORBITA_API_KEY' apps/web/src",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0801"
+      ],
+      "status": "ready",
+      "flag": null,
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0803",
+      "lane": "editor",
+      "phase": "orbita-window",
+      "title": "貼上成知識，確認寫入前不刪本機",
+      "description": "對應 docs/ux-audit-2026-12.md 發現「貼上文章變成 Orbita 知識要十次以上點擊」。網頁加上按鈕 data-paste-knowledge。按下後建立本機筆記，kind 為 knowledge，標題可先用「未命名」。貼上之後若標題仍是「未命名」或空白，而且正文有一級標題，只把該標題填進標題欄，不要改內文。「送到 Orbita」維持：note_put 成功之前不得刪本機；失敗時本機還在，並在按鈕旁顯示 data-send-orbita-status，文字包含「本機」。note_put 成功只回 id、title、updated_at，所以成功後要 note_get 確認讀得回，才刪本機。不要在這一題做 AI 清理，也不要默默改寫貼上的正文。測試 apps/server/test/paste-knowledge-send.test.ts：假 MCP 讓 note_put 失敗時本機 get 仍在；成功且 note_get 讀得回之後本機才 404。可改 apps/web/src/App.tsx、apps/web/src/api.ts、apps/server/src/app.ts、apps/server/src/vault.ts、apps/server/test/paste-knowledge-send.test.ts。維持壓花紙。不要加 npm 依賴。",
+      "acceptance": [
+        "node --experimental-strip-types --test apps/server/test/paste-knowledge-send.test.ts",
+        "grep -q 'data-paste-knowledge' apps/web/src/App.tsx",
+        "grep -q 'data-send-orbita-status' apps/web/src/App.tsx",
+        "grep -q 'note_get' apps/server/src/vault.ts",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0802"
+      ],
+      "status": "ready",
+      "flag": null,
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0804",
+      "lane": "editor",
+      "phase": "orbita-window",
+      "title": "只讀查看 Orbita 報告與計畫",
+      "description": "對應 docs/ux-audit-2026-12.md 發現「畫面上沒有報告、票券、計畫或記憶」。這一題只做報告與計畫。Orbita 存放處加上 data-orbita-browse=\"reports\" 與 data-orbita-browse=\"plans\"。報告呼叫 note_list，type=report，include_frontmatter true，limit 不超過 50。計畫呼叫 note_list，type=instruction，同樣分頁。點一列用 note_get 打開正文。不要在這一題做票券或專案。伺服器新增 GET /api/orbita/notes?type=report 與 type=instruction，內部只走 MCP，金鑰不進瀏覽器。測試 apps/server/test/orbita-browse-notes.test.ts：假 MCP 收到 type=report；缺金鑰時 503 且正文沒有金鑰。可改 apps/server/src/app.ts、apps/server/src/orbita-mcp.ts、apps/web/src/App.tsx、apps/web/src/api.ts、apps/server/test/orbita-browse-notes.test.ts。不要加 npm 依賴。",
+      "acceptance": [
+        "node --experimental-strip-types --test apps/server/test/orbita-browse-notes.test.ts",
+        "grep -q 'data-orbita-browse=\"reports\"' apps/web/src/App.tsx",
+        "grep -q 'data-orbita-browse=\"plans\"' apps/web/src/App.tsx",
+        "! grep -R -q 'ORBITA_API_KEY' apps/web/src",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0803"
+      ],
+      "status": "ready",
+      "flag": null,
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0805",
+      "lane": "editor",
+      "phase": "orbita-window",
+      "title": "只讀查看 Orbita 票券",
+      "description": "對應 docs/ux-audit-2026-12.md 發現「畫面上沒有報告、票券、計畫或記憶」。這一題只做票券。伺服器用 MCP ticket_list 與 ticket_get，不要改打 HTML。新增 GET /api/orbita/tickets 與 GET /api/orbita/tickets/:id。只讀，不要 claim、approve 或改狀態。網頁加上 data-orbita-browse=\"tickets\"。tools/list 沒有 ticket_list 時回 501，正文含 ticket_list；403 時正文含 tickets:read。不要把金鑰寫進正文。測試 apps/server/test/orbita-tickets.test.ts：假 MCP 回傳 {tickets:[{id,title,status}], next_cursor:null} 時清單有 1 筆；假 MCP 不提供該工具時 501 且正文含 ticket_list。可改 apps/server/src/orbita-mcp.ts、apps/server/src/app.ts、apps/web/src/App.tsx、apps/web/src/api.ts、apps/server/test/orbita-tickets.test.ts。金鑰只在伺服器。不要加 npm 依賴。",
+      "acceptance": [
+        "node --experimental-strip-types --test apps/server/test/orbita-tickets.test.ts",
+        "grep -q 'ticket_list' apps/server/src/orbita-mcp.ts",
+        "grep -q 'ticket_get' apps/server/src/orbita-mcp.ts",
+        "grep -q 'data-orbita-browse=\"tickets\"' apps/web/src/App.tsx",
+        "! grep -R -q 'ORBITA_API_KEY' apps/web/src",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0804"
+      ],
+      "status": "ready",
+      "flag": null,
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0806",
+      "lane": "editor",
+      "phase": "orbita-window",
+      "title": "只讀查看 Orbita 專案與記憶",
+      "description": "對應 docs/ux-audit-2026-12.md 發現「畫面上沒有報告、票券、計畫或記憶」。這一題做專案與扁平記憶。伺服器呼叫 project_list、project_get、memory_list、memory_get。新增 GET /api/orbita/projects、GET /api/orbita/projects/:slug、GET /api/orbita/memories、GET /api/orbita/memories/:key。網頁加上 data-orbita-browse=\"projects\" 與 data-orbita-browse=\"memories\"。只讀，不要 project_update 或 memory_put。403 時正文含 sessions:use。缺工具時 501，正文含缺少的工具名。測試 apps/server/test/orbita-projects-memories.test.ts：假 MCP 的 project_list 與 memory_list 能列出；缺金鑰 503 且沒有金鑰值。可改 apps/server/src/orbita-mcp.ts、apps/server/src/app.ts、apps/web/src/App.tsx、apps/web/src/api.ts、apps/server/test/orbita-projects-memories.test.ts。不要加 npm 依賴。",
+      "acceptance": [
+        "node --experimental-strip-types --test apps/server/test/orbita-projects-memories.test.ts",
+        "grep -q 'project_list' apps/server/src/orbita-mcp.ts",
+        "grep -q 'memory_list' apps/server/src/orbita-mcp.ts",
+        "grep -q 'data-orbita-browse=\"projects\"' apps/web/src/App.tsx",
+        "grep -q 'data-orbita-browse=\"memories\"' apps/web/src/App.tsx",
+        "! grep -R -q 'ORBITA_API_KEY' apps/web/src",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0805"
+      ],
+      "status": "ready",
+      "flag": null,
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0807",
+      "lane": "editor",
+      "phase": "orbita-window",
+      "title": "手機上走完貼上、分類與送到 Orbita",
+      "description": "對應 docs/ux-audit-2026-12.md 發現「手機抽屜是透明的，字疊在卡片上」以及 Goal 1 要先做好網頁與手機網頁。max-width: 700px 時抽屜背景改成不透明紙色，不要再讓後面的卡片透出來。加上 data-drawer-close，可點範圍至少 44px。「送到 Orbita」在 390 寬不用捲完整頁也能看到：放在書寫區工具列，屬性 data-send-to-orbita 保留，不要跟「撕掉」做成同一顆。失敗訊息留在按鈕旁的 data-send-orbita-status。維持壓花紙與花草，不要決定拿掉。不要加 npm 依賴。可改 apps/web/src/App.tsx、apps/web/src/styles.css。",
+      "acceptance": [
+        "grep -q 'data-drawer-close' apps/web/src/App.tsx",
+        "grep -q 'data-send-to-orbita' apps/web/src/App.tsx",
+        "grep -q 'data-send-orbita-status' apps/web/src/App.tsx",
+        "grep -q 'max-width: 700px' apps/web/src/styles.css",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0806"
+      ],
+      "status": "ready",
+      "flag": null,
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0701",
+      "lane": "editor",
+      "phase": "assistant",
+      "title": "助手介面、假供應者與網頁清理建議",
+      "description": "重用 T-0701，並加上 Goal 2 的網頁清理。在 packages/core/src/assistant.ts 定義 AssistantProvider.suggest，輸入 title、body、tags、notes（id 與 title），回傳 Promise，內容為 format（整理後的全文或 null）、tags（建議新增的標籤）、links（既有筆記的 title）、title（建議標題或 null）、clean（去掉網頁殘渣後的全文或 null）。匯出 fakeAssistant，必須確定、不得打網路：每一行去掉列尾空白，全文以一個換行結尾，若與原文不同則 format 為整理後全文，否則 null；正文若含單獨一行 Advertisement、Skip to content、或同時含 Home 與 Subscribe 的導覽行，clean 為刪掉這些行之後的全文，否則 null；正文含「會議」且 tags 沒有會議時，建議 tags 為 [\"會議\"]，否則 []；其他筆記的標題出現在正文、且正文還沒有 [[該標題]] 時，依標題排序最多建議 3 個 links；title 為空或「未命名」、且正文有一級標題時，建議該標題文字，否則 null。匯出 applySuggestion(note, suggestion, part)，part 為 format、tags、links、title、clean 之一，只改那一部分。從 packages/core/src/index.ts 匯出。測試 packages/core/test/assistant.test.ts 覆蓋四種舊建議、clean 刪掉 Advertisement 行、以及 applySuggestion 在 part 為 links 時不改 title。禁止在 suggest 裡寫入筆記。不要接真的模型，不要加 npm 依賴。可改 packages/core/src/assistant.ts、packages/core/src/index.ts、packages/core/test/assistant.test.ts。",
+      "acceptance": [
+        "node --experimental-strip-types --test packages/core/test/assistant.test.ts",
+        "grep -q fakeAssistant packages/core/src/index.ts",
+        "grep -q 'clean' packages/core/src/assistant.ts",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0621"
       ],
       "flag": null,
       "status": "ready",
@@ -752,7 +1121,7 @@
       "lane": "server",
       "phase": "assistant",
       "title": "建議 API 不寫入筆記",
-      "description": "新增 POST /api/assistant/suggest，JSON 為 {\"id\":\"...\"}。讀取該筆記與現有筆記標題，呼叫 fakeAssistant，回傳建議。回應之後 GET 該筆記的 title、body、tags 必須與呼叫前相同。不要在這條路由呼叫 Orbita、OpenAI、Minimax 或其他網路。apps/server/src/assistant.ts 不要寫下 api.get-orbita.com、openai.com、minimax 這些字串。缺少 id 回 400。測試 apps/server/test/assistant-api.test.ts：兩則筆記，其中一則正文含另一則的標題，回應的 links 含該標題，且筆記正文不變。可改 apps/server/src/app.ts、apps/server/src/assistant.ts、apps/server/test/assistant-api.test.ts。不要加 npm 依賴。做完跑 ./scripts/agent-verify.sh。",
+      "description": "新增 POST /api/assistant/suggest，JSON 為 {\"id\":\"...\"}。讀取該筆記與現有筆記標題，呼叫 fakeAssistant，回傳建議，含 clean。回應之後 GET 該筆記的 title、body、tags 必須與呼叫前相同。不要在這條路由呼叫 Orbita、OpenAI、Minimax 或其他網路。apps/server/src/assistant.ts 不要寫下 api.get-orbita.com、openai.com、minimax 這些字串。缺少 id 回 400。測試 apps/server/test/assistant-api.test.ts：兩則筆記，其中一則正文含另一則的標題，回應的 links 含該標題，且筆記正文不變；另一則正文含單獨一行 Advertisement，回應 clean 不含該行，且呼叫後正文仍含 Advertisement。可改 apps/server/src/app.ts、apps/server/src/assistant.ts、apps/server/test/assistant-api.test.ts。不要加 npm 依賴。",
       "acceptance": [
         "node --experimental-strip-types --test apps/server/test/assistant-api.test.ts",
         "grep -q '/api/assistant/suggest' apps/server/src/app.ts",
@@ -772,13 +1141,14 @@
       "lane": "editor",
       "phase": "assistant",
       "title": "接受或放下助手建議",
-      "description": "書寫區加上按鈕 data-assistant-suggest，呼叫 POST /api/assistant/suggest。四種建議各自顯示，並各有 data-assistant-accept=\"format\"、tags、links、title，以及 data-assistant-dismiss。按下接受才透過既有 PATCH 寫入那一項（用 applySuggestion 的結果）。按下放下或只按下建議時，草稿不得被改寫。不要在收到回應時自動寫入。樣式沿用壓花紙，不要加漸層，不要加 npm 依賴。可改 apps/web/src/App.tsx、apps/web/src/api.ts、apps/web/src/styles.css。做完跑 ./scripts/agent-verify.sh。",
+      "description": "書寫區加上按鈕 data-assistant-suggest，呼叫 POST /api/assistant/suggest。五種建議各自顯示：format、tags、links、title、clean，並各有 data-assistant-accept=\"format\"、tags、links、title、clean，以及 data-assistant-dismiss。按下接受才透過既有 PATCH 寫入那一項（用 applySuggestion 的結果）。按下放下或只按下建議時，草稿不得被改寫。不要在收到回應時自動寫入。樣式沿用壓花紙，不要加漸層，不要加 npm 依賴。可改 apps/web/src/App.tsx、apps/web/src/api.ts、apps/web/src/styles.css。",
       "acceptance": [
         "grep -q 'data-assistant-suggest' apps/web/src/App.tsx",
         "grep -q 'data-assistant-accept=\"format\"' apps/web/src/App.tsx",
         "grep -q 'data-assistant-accept=\"tags\"' apps/web/src/App.tsx",
         "grep -q 'data-assistant-accept=\"links\"' apps/web/src/App.tsx",
         "grep -q 'data-assistant-accept=\"title\"' apps/web/src/App.tsx",
+        "grep -q 'data-assistant-accept=\"clean\"' apps/web/src/App.tsx",
         "grep -q 'data-assistant-dismiss' apps/web/src/App.tsx",
         "grep -q 'applySuggestion' apps/web/src/App.tsx",
         "./scripts/agent-verify.sh"
@@ -796,7 +1166,7 @@
       "lane": "server",
       "phase": "assistant",
       "title": "Orbita MCP assist_complete 作為模型供應者（D-003 A）",
-      "description": "D-003 已決定方案 A。把 POST /api/assistant/suggest 從 fakeAssistant 改為經 assistant 介面背後的 orbitaAssistant provider 呼叫 Orbita MCP。端點 https://api.get-orbita.com/v1/mcp，只用伺服器環境變數 ORBITA_API_KEY（與 Orbita vault 同一把金鑰），絕不傳到瀏覽器。工具名 assist_complete，輸入 task（format | tags | links | title）、text、context、caller=\"mynote\"，回傳與 T-0701 相同形狀的結構化建議。仍不自動寫入筆記，回應形狀與 T-0702 一致。上層只依賴 assistant provider 介面，不要讓路由直接綁死 Orbita。實作前先查 jackyckma/orbita 的 main 是否已合併 assist_complete；尚未合併時不要在 CI 或本機打 live MCP，改在 PR 註明等待 Orbita，並用 mock 完成測試。若 Orbita 上線後仍缺此工具，在 PR 的 Orbita-side gaps 列出，停在 needs_human，不要改走 B 或其他廠商。金鑰不得出現在瀏覽器、log 或錯誤正文。不要加 npm 依賴；若實作覺得必須新增依賴，不要安裝，寫進 PR 並改 needs_human。可改 apps/server/src/assistant.ts、apps/server/test/assistant-provider.test.ts。做完跑 ./scripts/agent-verify.sh。",
+      "description": "D-003 已決定方案 A。把 POST /api/assistant/suggest 從 fakeAssistant 改為經 assistant 介面背後的 orbitaAssistant provider 呼叫 Orbita MCP。端點 https://api.get-orbita.com/v1/mcp，只用伺服器環境變數 ORBITA_API_KEY，絕不傳到瀏覽器。工具名 assist_complete。現有 task 為 format、tags、links、title。Goal 2 的網頁清理：若 tools/list 之後對方增加了 task clean，就送 clean；否則對清理呼叫 format，把回傳的 markdown 放進建議的 clean，仍然不寫入筆記。text 超過 20000 字時不要默默截斷後寫回；回 400，說明超過 assist_complete 上限。缺 task clean 不是改走別家模型的理由。仍不自動寫入筆記。上層只依賴 assistant provider 介面。金鑰不得出現在瀏覽器、log 或錯誤正文。測試用 mock MCP。不要加 npm 依賴。可改 apps/server/src/assistant.ts、apps/server/test/assistant-provider.test.ts。",
       "acceptance": [
         "node --experimental-strip-types --test apps/server/test/assistant-provider.test.ts",
         "grep -q assist_complete apps/server/src/assistant.ts",
@@ -809,6 +1179,29 @@
       ],
       "flag": null,
       "status": "ready",
+      "retries": 0,
+      "feedback": []
+    },
+    {
+      "id": "T-0901",
+      "lane": "planner",
+      "phase": "library",
+      "title": "大型文件庫的設計試作：一萬則與十萬則",
+      "description": "Goal 3 的第一題。只寫 docs/library-scale-spike-2026-12.md，不要做全圖畫面，不要改 apps/。文件必須包含可量測目標：在 10000 則與 100000 則時，打開清單第一頁、依一個 type 或 kind 篩選、搜尋一個標題詞、打開一則並看到鄰居，各自的請求次數上限與畫面節點上限。比較三種做法：清單加面向、局部鄰近圖、全圖。寫明全圖在這個規模能不能用：一萬則已難讀，十萬則時一次畫出全部節點與邊不可用；Orbita 現在只有 note_neighbors（depth 最大 5）與分頁 note_list（limit 最大 200），沒有全庫邊的傾印。建議預設是清單加面向，加上目前這則的局部鄰近圖。Obsidian 全圖只當參考。寫出仍缺的契約名稱 note_facets 與 note_graph。沒有正式十萬則資料時，用計算說明請求次數，不要假裝已經接上正式庫。不要加 npm 依賴，不要加 Playwright。",
+      "acceptance": [
+        "test -f docs/library-scale-spike-2026-12.md",
+        "grep -q '10000' docs/library-scale-spike-2026-12.md",
+        "grep -q '100000' docs/library-scale-spike-2026-12.md",
+        "grep -q 'note_facets' docs/library-scale-spike-2026-12.md",
+        "grep -q 'note_graph' docs/library-scale-spike-2026-12.md",
+        "grep -q 'note_neighbors' docs/library-scale-spike-2026-12.md",
+        "./scripts/agent-verify.sh"
+      ],
+      "deps": [
+        "T-0704"
+      ],
+      "status": "ready",
+      "flag": null,
       "retries": 0,
       "feedback": []
     }
