@@ -46,6 +46,8 @@ npm run serve
 
 用 `MYNOTE_DB` 可以改位置。對非本機位址開放時，設定 `MYNOTE_TOKEN`，請求帶 `Authorization: Bearer <token>`。
 
+使用 Orbita vault 或「送到 Orbita」時，伺服器需要 `ORBITA_API_KEY`（僅伺服器端，不進瀏覽器）。可選 `ORBITA_CLIENT_ID` 對應 Orbita 的 `x-orbita-client-id` 標頭（預設 `personal-jacky`，是識別碼而非密鑰）。
+
 ## 給代理的指令
 
 ```bash
