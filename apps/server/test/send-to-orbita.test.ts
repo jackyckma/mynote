@@ -93,12 +93,23 @@ test("send-to-orbita succeeds: note_put received and local get is 404", async ()
         jsonRpcOk(res, body.id, {
           id: putArgs!.id,
           title: putArgs!.title,
-          body: putArgs!.body,
-          frontmatter: putArgs!.frontmatter ?? {},
+          updated_at: "2026-12-20T00:00:00.000Z",
         });
         return;
       }
-      jsonRpcOk(res, body.id, []);
+      if (body.params.name === "note_get") {
+        jsonRpcOk(res, body.id, {
+          id: putArgs!.id,
+          client_id: "personal-jacky",
+          title: putArgs!.title,
+          body: putArgs!.body,
+          frontmatter: putArgs!.frontmatter ?? {},
+          created_at: "2026-12-20T00:00:00.000Z",
+          updated_at: "2026-12-20T00:00:00.000Z",
+        });
+        return;
+      }
+      jsonRpcOk(res, body.id, { notes: [] });
     }, async (baseUrl) => {
       const store = NoteStore.open(":memory:", { seed: false });
       const created = store.create({ title: "待送", body: "本機內文", kind: "article" });
@@ -134,7 +145,7 @@ test("send-to-orbita keeps local note when mock MCP returns error", async () => 
         jsonRpcError(res, body.id, "upstream failed");
         return;
       }
-      jsonRpcOk(res, body.id, []);
+      jsonRpcOk(res, body.id, { notes: [] });
     }, async (baseUrl) => {
       const store = NoteStore.open(":memory:", { seed: false });
       const created = store.create({ title: "留著", body: "不要消失" });
@@ -164,10 +175,10 @@ test("send-to-orbita rejects empty body with 400", async () => {
     await withMockMcp((_req, body, res) => {
       if (body.params.name === "note_put") {
         putCalled = true;
-        jsonRpcOk(res, body.id, {});
+        jsonRpcOk(res, body.id, { id: "x", title: null, updated_at: "2026-12-20T00:00:00.000Z" });
         return;
       }
-      jsonRpcOk(res, body.id, []);
+      jsonRpcOk(res, body.id, { notes: [] });
     }, async (baseUrl) => {
       const store = NoteStore.open(":memory:", { seed: false });
       const created = store.create({ title: "空的", body: "   " });

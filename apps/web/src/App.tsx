@@ -65,7 +65,10 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
 
   useEffect(() => {
     const handle = window.setTimeout(() => {
-      api.notes({ q: query, tag, archived, kind: kindFilter || undefined }).then(setNotes).catch((reason: Error) => setError(reason.message));
+      api.notes({ q: query, tag, archived, kind: kindFilter || undefined }).then(setNotes).catch((reason: Error) => {
+        setNotes([]);
+        setError(reason.message);
+      });
     }, 180);
     return () => window.clearTimeout(handle);
   }, [query, tag, kindFilter, archived, tick]);
@@ -170,9 +173,13 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
                   .then((result) => {
                     setActiveVault(result.active);
                     if (id === "orbita") setKindFilter("");
+                    setNotes([]);
                     refresh();
                   })
-                  .catch((reason: Error) => setError(reason.message));
+                  .catch((reason: Error) => {
+                    setNotes([]);
+                    setError(reason.message);
+                  });
               }}
             >
               <option value="local">本機</option>

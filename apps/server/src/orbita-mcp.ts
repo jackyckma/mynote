@@ -1,22 +1,27 @@
 /**
- * Orbita-side gaps
+ * Orbita MCP response shapes (jackyckma/orbita lane-mcp / lane-memory):
  *
- * - note_list has no parameters; the server returns at most 50 items with only
- *   id, title, and updated_at — no filtering by frontmatter kind and no cursor.
- * - note_search only accepts query and top_k (max 20).
- * - note_put rejects an empty body and replaces the entire frontmatter blob.
- * - These five tools have no delete counterpart.
+ * - note_list → { notes: [{ id, title, updated_at, frontmatter? }], next_cursor? }
+ *   title may be null. Legacy no-arg calls still wrap notes and omit next_cursor.
+ * - note_get → { id, client_id, title, body, frontmatter, created_at, updated_at }
+ * - note_search → { notes: [{ id, title, body, updated_at }], retrieval, embedding }
+ * - note_put → { id, title, updated_at }  (no body, no frontmatter)
+ * - note_link → { from_id, to_id, rel, created_at }
  *
- * Do not call HTTP GET /notes, do not invent cursor pagination, and do not
- * fake filters or pages by calling note_get for every note_list entry.
+ * Still true: note_search top_k max 20; note_put rejects empty body and replaces
+ * the whole frontmatter blob; there is no delete tool.
+ *
+ * Do not call HTTP GET /notes. Do not treat a bare array as a successful list.
  *
  * Production endpoint: https://api.get-orbita.com/v1/mcp
+ * Optional override: process.env.ORBITA_MCP_URL (local mock only).
  * API key: process.env.ORBITA_API_KEY only (notes:read + notes:write).
  * Client id header x-orbita-client-id: process.env.ORBITA_CLIENT_ID (default personal-jacky).
  */
 
 export const ORBITA_MCP_DEFAULT_URL = "https://api.get-orbita.com/v1/mcp";
 export const ORBITA_CLIENT_ID_DEFAULT = "personal-jacky";
+export const ORBITA_LIST_LIMIT = 50;
 
 const ORBITA_NOTE_TOOLS = [
   "note_list",
@@ -45,8 +50,44 @@ export interface OrbitaMcpClientOptions {
 
 export interface OrbitaListItem {
   id: string;
-  title: string;
+  title: string | null;
   updated_at: string;
+  frontmatter?: Record<string, unknown>;
+}
+
+export interface OrbitaListPage {
+  notes: OrbitaListItem[];
+  next_cursor?: string;
+}
+
+export interface OrbitaSearchPage {
+  notes: Array<OrbitaListItem & { body?: string }>;
+  retrieval?: string;
+  embedding?: unknown;
+  next_cursor?: string;
+}
+
+export interface OrbitaNoteRecord {
+  id: string;
+  client_id?: string;
+  title: string | null;
+  body: string;
+  frontmatter: Record<string, unknown>;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface OrbitaPutAck {
+  id: string;
+  title: string | null;
+  updated_at: string;
+}
+
+export interface OrbitaLinkRecord {
+  from_id: string;
+  to_id: string;
+  rel: string;
+  created_at: string;
 }
 
 export interface OrbitaNotePutInput {
@@ -62,36 +103,41 @@ export class OrbitaMcpClient {
   private nextId = 1;
 
   constructor(options: OrbitaMcpClientOptions = {}) {
-    this.baseUrl = options.baseUrl ?? ORBITA_MCP_DEFAULT_URL;
+    this.baseUrl = options.baseUrl ?? process.env.ORBITA_MCP_URL ?? ORBITA_MCP_DEFAULT_URL;
     this.fetchFn = options.fetch ?? fetch;
   }
 
-  listNotes(): Promise<OrbitaListItem[]> {
-    return this.callNoteTool("note_list", {}) as Promise<OrbitaListItem[]>;
+  async listNotes(): Promise<OrbitaListPage> {
+    const payload = await this.callNoteTool("note_list", { limit: ORBITA_LIST_LIMIT });
+    return parseListPage(payload, "note_list");
   }
 
-  getNote(id: string): Promise<unknown> {
-    return this.callNoteTool("note_get", { id });
+  async getNote(id: string): Promise<OrbitaNoteRecord> {
+    const payload = await this.callNoteTool("note_get", { id });
+    return parseNoteRecord(payload, id);
   }
 
-  searchNotes(query: string, topK?: number): Promise<unknown> {
+  async searchNotes(query: string, topK?: number): Promise<OrbitaSearchPage> {
     const args: { query: string; top_k?: number } = { query };
     if (topK !== undefined) args.top_k = topK;
-    return this.callNoteTool("note_search", args);
+    const payload = await this.callNoteTool("note_search", args);
+    return parseSearchPage(payload);
   }
 
-  putNote(input: OrbitaNotePutInput): Promise<unknown> {
+  async putNote(input: OrbitaNotePutInput): Promise<OrbitaPutAck> {
     const args: Record<string, unknown> = {
       body: input.body,
     };
     if (input.id !== undefined) args.id = input.id;
     if (input.title !== undefined) args.title = input.title;
     if (input.frontmatter !== undefined) args.frontmatter = input.frontmatter;
-    return this.callNoteTool("note_put", args);
+    const payload = await this.callNoteTool("note_put", args);
+    return parsePutAck(payload, input.id);
   }
 
-  linkNotes(fromId: string, toId: string, rel: string): Promise<unknown> {
-    return this.callNoteTool("note_link", { from_id: fromId, to_id: toId, rel });
+  async linkNotes(fromId: string, toId: string, rel: string): Promise<OrbitaLinkRecord> {
+    const payload = await this.callNoteTool("note_link", { from_id: fromId, to_id: toId, rel });
+    return parseLinkRecord(payload);
   }
 
   private callNoteTool(name: OrbitaNoteTool, arguments_: Record<string, unknown>): Promise<unknown> {
@@ -245,4 +291,101 @@ function parseToolResult(result: RpcToolResult | undefined): unknown {
   } catch {
     return text;
   }
+}
+
+function asRecord(payload: unknown, label: string): Record<string, unknown> {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    throw new OrbitaMcpError(`Orbita ${label} 回傳格式不正確`);
+  }
+  return payload as Record<string, unknown>;
+}
+
+function parseListItem(entry: unknown): OrbitaListItem | null {
+  if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
+  const row = entry as Record<string, unknown>;
+  if (typeof row.id !== "string" || !row.id) return null;
+  const title = typeof row.title === "string" ? row.title : null;
+  const updated_at = typeof row.updated_at === "string" ? row.updated_at : "";
+  const item: OrbitaListItem = { id: row.id, title, updated_at };
+  if (row.frontmatter && typeof row.frontmatter === "object" && !Array.isArray(row.frontmatter)) {
+    item.frontmatter = row.frontmatter as Record<string, unknown>;
+  }
+  return item;
+}
+
+function parseListPage(payload: unknown, label: string): OrbitaListPage {
+  const row = asRecord(payload, label);
+  if (!Array.isArray(row.notes)) {
+    throw new OrbitaMcpError(`Orbita ${label} 回傳缺少 notes`);
+  }
+  const notes = row.notes.map(parseListItem).filter((item): item is OrbitaListItem => item !== null);
+  const page: OrbitaListPage = { notes };
+  if (typeof row.next_cursor === "string" && row.next_cursor) page.next_cursor = row.next_cursor;
+  return page;
+}
+
+function parseSearchPage(payload: unknown): OrbitaSearchPage {
+  const page = parseListPage(payload, "note_search");
+  const row = payload as Record<string, unknown>;
+  const notes = page.notes.map((item, index) => {
+    const raw = Array.isArray(row.notes) ? row.notes[index] : undefined;
+    const body = raw && typeof raw === "object" && typeof (raw as { body?: unknown }).body === "string"
+      ? (raw as { body: string }).body
+      : undefined;
+    return body === undefined ? item : { ...item, body };
+  });
+  return {
+    notes,
+    retrieval: typeof row.retrieval === "string" ? row.retrieval : undefined,
+    embedding: row.embedding,
+    next_cursor: page.next_cursor,
+  };
+}
+
+function parseNoteRecord(payload: unknown, fallbackId: string): OrbitaNoteRecord {
+  const row = asRecord(payload, "note_get");
+  const id = typeof row.id === "string" && row.id ? row.id : fallbackId;
+  if (typeof row.body !== "string") {
+    throw new OrbitaMcpError("Orbita note_get 回傳缺少 body");
+  }
+  const frontmatter =
+    row.frontmatter && typeof row.frontmatter === "object" && !Array.isArray(row.frontmatter)
+      ? (row.frontmatter as Record<string, unknown>)
+      : {};
+  return {
+    id,
+    client_id: typeof row.client_id === "string" ? row.client_id : undefined,
+    title: typeof row.title === "string" ? row.title : null,
+    body: row.body,
+    frontmatter,
+    created_at: typeof row.created_at === "string" ? row.created_at : undefined,
+    updated_at: typeof row.updated_at === "string" ? row.updated_at : undefined,
+  };
+}
+
+function parsePutAck(payload: unknown, fallbackId?: string): OrbitaPutAck {
+  const row = asRecord(payload, "note_put");
+  const id = typeof row.id === "string" && row.id ? row.id : fallbackId;
+  if (!id) throw new OrbitaMcpError("Orbita note_put 回傳缺少 id");
+  if (typeof row.updated_at !== "string" || !row.updated_at) {
+    throw new OrbitaMcpError("Orbita note_put 回傳缺少 updated_at");
+  }
+  return {
+    id,
+    title: typeof row.title === "string" ? row.title : null,
+    updated_at: row.updated_at,
+  };
+}
+
+function parseLinkRecord(payload: unknown): OrbitaLinkRecord {
+  const row = asRecord(payload, "note_link");
+  if (typeof row.from_id !== "string" || typeof row.to_id !== "string" || typeof row.rel !== "string") {
+    throw new OrbitaMcpError("Orbita note_link 回傳格式不正確");
+  }
+  return {
+    from_id: row.from_id,
+    to_id: row.to_id,
+    rel: row.rel,
+    created_at: typeof row.created_at === "string" ? row.created_at : "",
+  };
 }
