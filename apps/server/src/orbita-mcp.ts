@@ -12,9 +12,11 @@
  *
  * Production endpoint: https://api.get-orbita.com/v1/mcp
  * API key: process.env.ORBITA_API_KEY only (notes:read + notes:write).
+ * Client id header x-orbita-client-id: process.env.ORBITA_CLIENT_ID (default personal-jacky).
  */
 
 export const ORBITA_MCP_DEFAULT_URL = "https://api.get-orbita.com/v1/mcp";
+export const ORBITA_CLIENT_ID_DEFAULT = "personal-jacky";
 
 const ORBITA_NOTE_TOOLS = [
   "note_list",
@@ -107,6 +109,46 @@ export class OrbitaMcpClient {
     return key;
   }
 
+  private clientId(): string {
+    return process.env.ORBITA_CLIENT_ID ?? ORBITA_CLIENT_ID_DEFAULT;
+  }
+
+  private requestHeaders(): Record<string, string> {
+    return {
+      "content-type": "application/json",
+      accept: "application/json, text/event-stream",
+      authorization: `Bearer ${this.apiKey()}`,
+      "x-orbita-client-id": this.clientId(),
+    };
+  }
+
+  private async postJsonRpc(body: Record<string, unknown>): Promise<{ response: Response; payload: RpcResponse }> {
+    const response = await this.fetchFn(this.baseUrl, {
+      method: "POST",
+      headers: this.requestHeaders(),
+      body: JSON.stringify(body),
+    });
+
+    const text = await response.text();
+
+    if (response.status === 401) {
+      throw new OrbitaMcpError(messageForOrbitaAuthFailure(401), 401);
+    }
+    if (response.status === 403) {
+      throw new OrbitaMcpError(messageForOrbitaAuthFailure(403), 403);
+    }
+
+    let payload: RpcResponse;
+    try {
+      payload = parseMcpResponseBody(text, response.headers.get("content-type"));
+    } catch (error) {
+      if (error instanceof OrbitaMcpError) throw error;
+      throw new OrbitaMcpError(`Orbita MCP 回應不是有效 JSON（HTTP ${response.status}）`, response.status);
+    }
+
+    return { response, payload };
+  }
+
   private async toolsCall(name: string, arguments_: Record<string, unknown>): Promise<unknown> {
     const id = this.nextId++;
     const body = {
@@ -115,30 +157,11 @@ export class OrbitaMcpClient {
       method: "tools/call",
       params: { name, arguments: arguments_ },
     };
-    const response = await this.fetchFn(this.baseUrl, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        authorization: `Bearer ${this.apiKey()}`,
-      },
-      body: JSON.stringify(body),
-    });
-
-    if (response.status === 403) {
-      throw new OrbitaMcpError("Orbita API 金鑰權限不足（需要 notes:read 與 notes:write）", 403);
-    }
-
-    const text = await response.text();
-    let payload: RpcResponse;
-    try {
-      payload = JSON.parse(text) as RpcResponse;
-    } catch {
-      throw new OrbitaMcpError(`Orbita MCP 回應不是有效 JSON（HTTP ${response.status}）`, response.status);
-    }
+    const { response, payload } = await this.postJsonRpc(body);
 
     if (payload.error) {
-      const message = payload.error.message ?? "Orbita MCP 錯誤";
-      throw new OrbitaMcpError(message, response.status);
+      const status = response.status >= 400 ? response.status : 502;
+      throw new OrbitaMcpError(sanitizeRpcErrorMessage(status, payload.error.message), status);
     }
 
     if (!response.ok) {
@@ -147,6 +170,18 @@ export class OrbitaMcpClient {
 
     return parseToolResult(payload.result);
   }
+}
+
+function messageForOrbitaAuthFailure(status: 401 | 403): string {
+  if (status === 401) {
+    return "無法連線 Orbita：驗證失敗，請確認伺服器 API 金鑰與 client ID 設定是否正確。";
+  }
+  return "Orbita API 金鑰權限不足（需要 notes:read 與 notes:write）";
+}
+
+function sanitizeRpcErrorMessage(status: number, message?: string): string {
+  if (status === 401 || status === 403) return messageForOrbitaAuthFailure(status as 401 | 403);
+  return message ?? "Orbita MCP 錯誤";
 }
 
 interface RpcResponse {
@@ -160,10 +195,50 @@ interface RpcToolResult {
   isError?: boolean;
 }
 
+function parseMcpResponseBody(text: string, contentType: string | null): RpcResponse {
+  const trimmed = text.trim();
+  if (!trimmed) {
+    throw new OrbitaMcpError("Orbita MCP 回應為空");
+  }
+
+  const looksLikeSse =
+    (contentType?.includes("text/event-stream") ?? false)
+    || trimmed.startsWith("event:")
+    || trimmed.includes("\ndata:");
+
+  if (looksLikeSse) {
+    return parseSseJsonRpc(trimmed);
+  }
+
+  return JSON.parse(trimmed) as RpcResponse;
+}
+
+function parseSseJsonRpc(text: string): RpcResponse {
+  const dataChunks: string[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    if (line.startsWith("data:")) {
+      dataChunks.push(line.slice(5).trimStart());
+    }
+  }
+  if (dataChunks.length === 0) {
+    throw new OrbitaMcpError("Orbita MCP SSE 回應缺少 data 欄位");
+  }
+  const jsonText = dataChunks[dataChunks.length - 1]!;
+  return JSON.parse(jsonText) as RpcResponse;
+}
+
+function toolResultText(result: RpcToolResult): string | undefined {
+  return result.content?.find((part) => part.type === "text" || part.text)?.text;
+}
+
 function parseToolResult(result: RpcToolResult | undefined): unknown {
   if (!result) return null;
+  if (result.isError) {
+    const text = toolResultText(result) ?? "Orbita 工具執行失敗";
+    throw new OrbitaMcpError(text);
+  }
   if (result.structuredContent !== undefined) return result.structuredContent;
-  const text = result.content?.find((part) => part.type === "text" || part.text)?.text;
+  const text = toolResultText(result);
   if (text === undefined) return result;
   try {
     return JSON.parse(text) as unknown;

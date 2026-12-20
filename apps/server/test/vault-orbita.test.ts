@@ -6,6 +6,7 @@ import { createApp } from "../src/app.ts";
 import { OrbitaMcpClient } from "../src/orbita-mcp.ts";
 import { NoteStore } from "../src/store.ts";
 import { OrbitaVault } from "../src/vault.ts";
+import { requireOrbitaClientId } from "./mock-orbita-mcp.ts";
 
 const TEST_KEY = "test-key";
 
@@ -34,6 +35,7 @@ function withMockMcp(
   return new Promise((resolve, reject) => {
     const server = createServer(async (req, res) => {
       try {
+        if (!requireOrbitaClientId(req, res)) return;
         const chunks: Buffer[] = [];
         for await (const chunk of req) chunks.push(chunk as Buffer);
         const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as RpcRequest;
