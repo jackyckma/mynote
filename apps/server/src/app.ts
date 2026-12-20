@@ -157,6 +157,15 @@ export function createApp(
     return c.body(null, 204);
   });
 
+  app.post("/api/notes/:id/send-to-orbita", async (c) => {
+    if (isOrbitaActive()) {
+      throw new StoreError(400, "只能在「本機」vault 使用「送到 Orbita」");
+    }
+    const id = c.req.param("id");
+    const saved = await runOrbita(() => localVault.sendToOrbita(id, orbitaVault));
+    return c.json(vaultNoteToNoteDetail(saved));
+  });
+
   app.post("/api/notes/:id/tags", async (c) => {
     const body = await jsonBody<{ name?: string }>(c);
     return c.json(store.addTag(c.req.param("id"), body.name ?? ""));

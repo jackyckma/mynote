@@ -123,6 +123,8 @@ export const api = {
   create: (body: NotePatch) => request<NoteDetail>("/api/notes", { method: "POST", body: JSON.stringify(body) }),
   patch: (id: string, body: NotePatch) => request<NoteDetail>(`/api/notes/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
   remove: (id: string) => request<void>(`/api/notes/${id}`, { method: "DELETE" }),
+  sendToOrbita: (id: string) =>
+    request<NoteDetail>(`/api/notes/${id}/send-to-orbita`, { method: "POST" }),
   addTag: (id: string, name: string) => request<NoteDetail>(`/api/notes/${id}/tags`, { method: "POST", body: JSON.stringify({ name }) }),
   removeTag: (id: string, name: string) => request<NoteDetail>(`/api/notes/${id}/tags/${encodeURIComponent(name)}`, { method: "DELETE" }),
   addLink: (id: string, toId: string, kind: "related" | "references") =>
