@@ -999,14 +999,19 @@
       "deps": [
         "T-0801"
       ],
-      "status": "in_review",
+      "status": "ready",
       "flag": null,
-      "retries": 0,
+      "retries": 1,
       "feedback": [
         {
           "at": "2026-12-20T19:12:00.000Z",
           "by": "maker",
           "message": "PR https://github.com/jackyckma/mynote/pull/33 opened; agent-verify green."
+        },
+        {
+          "at": "2026-12-20T20:03:23.000Z",
+          "by": "checker",
+          "message": "PR #33 verify-all 綠，但不合併。側欄仍用 windowSlice(..., 40)；Orbita 一頁 limit 50。有 next_cursor 時「載入更多」取代較舊/較新，noteWindowStart 停在 0，第 41–50 筆點不到。再載下一頁只是把清單接長，畫面仍只畫前 40 筆，要看到後面得先把全庫載完，違反「有 next_cursor 時側欄能再載下一頁」與「不要一次假裝抓完全庫」。CORS 未 expose X-Orbita-Next-Cursor，桌面跨來源讀不到下一頁 token。退回 ready，retries=1。PR 保持開啟。"
         }
       ]
     },
