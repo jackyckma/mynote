@@ -253,6 +253,7 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
               onChange={refresh}
               onDeleted={() => { refresh(); go("#/desk"); }}
               onError={setError}
+              showSendToOrbita={activeVault === "local"}
             />
           ) : null}
           {view === "write" && !writeId ? <Empty onCreate={() => void createNote()} /> : null}
@@ -493,6 +494,7 @@ function WritePane({
   onChange,
   onDeleted,
   onError,
+  showSendToOrbita,
 }: {
   id: string;
   others: NoteSummary[];
@@ -501,6 +503,7 @@ function WritePane({
   onChange: () => void;
   onDeleted: () => void;
   onError: (message: string) => void;
+  showSendToOrbita: boolean;
 }) {
   const [tagDraft, setTagDraft] = useState("");
   const [linkTarget, setLinkTarget] = useState("");
@@ -680,6 +683,20 @@ function WritePane({
             links: note.links.flatMap((link) => link.kind === "wikilink" ? [] : [{ to: link.toId, kind: link.kind }]),
           }))}>匯出此則</button>
           <button type="button" onClick={() => edit({ archived: !note.archived })}>{note.archived ? "取消封存" : "封存"}</button>
+          {showSendToOrbita ? (
+            <button
+              type="button"
+              data-send-to-orbita
+              onClick={() => {
+                if (!window.confirm("把這張送到 Orbita？本機這張會移除。")) return;
+                void draft.flush().then(() => api.sendToOrbita(note.id)).then(onDeleted).catch((reason: unknown) => {
+                  onError(reason instanceof Error ? reason.message : "無法送到 Orbita");
+                });
+              }}
+            >
+              送到 Orbita
+            </button>
+          ) : null}
           <button type="button" className="danger" onClick={() => {
             if (window.confirm("把這張紙撕掉？")) void api.remove(note.id).then(onDeleted);
           }}>撕掉</button>

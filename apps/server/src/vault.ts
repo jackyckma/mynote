@@ -185,6 +185,22 @@ export class LocalVault implements VaultStore {
   async remove(id: string): Promise<void> {
     this.store.remove(id);
   }
+
+  /** Read a local note, push to Orbita via note_put, then delete locally on success. */
+  async sendToOrbita(id: string, orbita: OrbitaVault): Promise<VaultNote> {
+    const note = await this.get(id);
+    if (!note.body.trim()) {
+      throw new StoreError(400, "Orbita 不接受空正文，請先寫入內文再送出。");
+    }
+    const saved = await orbita.put({
+      id: note.id,
+      title: note.title,
+      body: note.body,
+      frontmatter: note.frontmatter,
+    });
+    await this.remove(id);
+    return saved;
+  }
 }
 
 const ORBITA_SEARCH_MAX = 20;
