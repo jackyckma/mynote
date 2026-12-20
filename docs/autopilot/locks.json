@@ -1,11 +1,4 @@
 {
   "_doc": "Task lease lock on main. Maker writes lock + in_progress on main BEFORE branching.",
-  "locks": {
-    "T-0801": {
-      "by": "maker",
-      "since": "2026-12-20T17:31:36.000Z",
-      "branch": "cursor/mynote-plan-ux-orbita-window-ai-cleanup-large-library-08bf",
-      "pr": 32
-    }
-  }
+  "locks": {}
 }
