@@ -999,10 +999,16 @@
       "deps": [
         "T-0801"
       ],
-      "status": "in_progress",
+      "status": "in_review",
       "flag": null,
       "retries": 0,
-      "feedback": []
+      "feedback": [
+        {
+          "at": "2026-12-20T19:12:00.000Z",
+          "by": "maker",
+          "message": "PR https://github.com/jackyckma/mynote/pull/33 opened; agent-verify green."
+        }
+      ]
     },
     {
       "id": "T-0803",
