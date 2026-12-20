@@ -88,12 +88,12 @@ test("note_list tools/call sends Bearer ORBITA_API_KEY and x-orbita-client-id", 
       assert.match(String(req.headers.accept ?? ""), /text\/event-stream/);
       assert.equal(body.method, "tools/call");
       assert.equal(body.params.name, "note_list");
-      jsonRpcOk(res, body.id, [{ id: "a1", title: "一則", updated_at: "2026-01-01T00:00:00.000Z" }]);
+      jsonRpcOk(res, body.id, { notes: [{ id: "a1", title: "一則", updated_at: "2026-01-01T00:00:00.000Z" }] });
     }, async (baseUrl) => {
       const client = new OrbitaMcpClient({ baseUrl, fetch });
-      const items = await client.listNotes();
-      assert.equal(items.length, 1);
-      assert.equal(items[0]?.id, "a1");
+      const page = await client.listNotes();
+      assert.equal(page.notes.length, 1);
+      assert.equal(page.notes[0]?.id, "a1");
     });
   } finally {
     if (previousKey === undefined) delete process.env.ORBITA_API_KEY;
@@ -111,7 +111,7 @@ test("x-orbita-client-id comes from ORBITA_CLIENT_ID when set", async () => {
   try {
     await withMockMcp((req, body, res) => {
       assert.equal(req.headers["x-orbita-client-id"], "custom-client");
-      jsonRpcOk(res, body.id, []);
+      jsonRpcOk(res, body.id, { notes: [] });
     }, async (baseUrl) => {
       const client = new OrbitaMcpClient({ baseUrl, fetch });
       await client.listNotes();
@@ -167,7 +167,7 @@ test("note_put forwards frontmatter.kind as article", async () => {
       const args = body.params.arguments;
       assert.equal(args.body, "正文");
       assert.deepEqual(args.frontmatter, { kind: "article", title: "標題" });
-      jsonRpcOk(res, body.id, { id: "n-1", title: "標題" });
+      jsonRpcOk(res, body.id, { id: "n-1", title: "標題", updated_at: "2026-01-01T00:00:00.000Z" });
     }, async (baseUrl) => {
       const client = new OrbitaMcpClient({ baseUrl, fetch });
       await client.putNote({
@@ -188,11 +188,11 @@ test("parses SSE-framed JSON-RPC responses", async () => {
   process.env.ORBITA_API_KEY = TEST_KEY;
   try {
     await withMockMcp((_req, body, res) => {
-      jsonRpcSseOk(res, body.id, [{ id: "sse-1", title: "SSE", updated_at: "2026-01-01T00:00:00.000Z" }]);
+      jsonRpcSseOk(res, body.id, { notes: [{ id: "sse-1", title: "SSE", updated_at: "2026-01-01T00:00:00.000Z" }] });
     }, async (baseUrl) => {
       const client = new OrbitaMcpClient({ baseUrl, fetch });
-      const items = await client.listNotes();
-      assert.equal(items[0]?.id, "sse-1");
+      const page = await client.listNotes();
+      assert.equal(page.notes[0]?.id, "sse-1");
     });
   } finally {
     if (previousKey === undefined) delete process.env.ORBITA_API_KEY;

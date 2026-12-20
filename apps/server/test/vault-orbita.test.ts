@@ -79,9 +79,9 @@ test("orbita vault lists notes from note_list mock", async () => {
   try {
     await withMockMcp((_req, body, res) => {
       assert.equal(body.params.name, "note_list");
-      jsonRpcOk(res, body.id, [
-        { id: "orbita-1", title: "遠端筆記", updated_at: "2026-06-01T00:00:00.000Z" },
-      ]);
+      jsonRpcOk(res, body.id, {
+        notes: [{ id: "orbita-1", title: "遠端筆記", updated_at: "2026-06-01T00:00:00.000Z" }],
+      });
     }, async (baseUrl) => {
       const store = NoteStore.open(":memory:", { seed: false });
       const client = new OrbitaMcpClient({ baseUrl, fetch });
@@ -113,12 +113,23 @@ test("orbita vault POST forwards note_put to mock MCP", async () => {
         jsonRpcOk(res, body.id, {
           id: "new-orbita",
           title: "新建",
-          body: "內容",
-          frontmatter: { kind: "note" },
+          updated_at: "2026-12-20T00:00:00.000Z",
         });
         return;
       }
-      jsonRpcOk(res, body.id, []);
+      if (body.params.name === "note_get") {
+        jsonRpcOk(res, body.id, {
+          id: "new-orbita",
+          client_id: "personal-jacky",
+          title: "新建",
+          body: "內容",
+          frontmatter: { kind: "note" },
+          created_at: "2026-12-20T00:00:00.000Z",
+          updated_at: "2026-12-20T00:00:00.000Z",
+        });
+        return;
+      }
+      jsonRpcOk(res, body.id, { notes: [] });
     }, async (baseUrl) => {
       const store = NoteStore.open(":memory:", { seed: false });
       const client = new OrbitaMcpClient({ baseUrl, fetch });

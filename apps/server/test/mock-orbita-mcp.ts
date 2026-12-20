@@ -15,3 +15,62 @@ export function requireOrbitaClientId(req: IncomingMessage, res: ServerResponse)
   res.end(ORBITA_MISSING_CLIENT_ID_MESSAGE);
   return false;
 }
+
+export interface MockOrbitaNote {
+  id: string;
+  title: string | null;
+  body: string;
+  frontmatter: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+}
+
+export function jsonRpcOk(res: ServerResponse, id: number, data: unknown): void {
+  res.setHeader("content-type", "application/json");
+  res.end(JSON.stringify({
+    jsonrpc: "2.0",
+    id,
+    result: { content: [{ type: "text", text: JSON.stringify(data) }] },
+  }));
+}
+
+export function realNoteList(notes: MockOrbitaNote[], next_cursor?: string) {
+  const payload: { notes: Array<{ id: string; title: string | null; updated_at: string }>; next_cursor?: string } = {
+    notes: notes.map((note) => ({ id: note.id, title: note.title, updated_at: note.updated_at })),
+  };
+  if (next_cursor) payload.next_cursor = next_cursor;
+  return payload;
+}
+
+export function realNoteGet(note: MockOrbitaNote) {
+  return {
+    id: note.id,
+    client_id: "personal-jacky",
+    title: note.title,
+    body: note.body,
+    frontmatter: note.frontmatter,
+    created_at: note.created_at,
+    updated_at: note.updated_at,
+  };
+}
+
+export function realNoteSearch(notes: MockOrbitaNote[]) {
+  return {
+    notes: notes.map((note) => ({
+      id: note.id,
+      title: note.title,
+      body: note.body,
+      updated_at: note.updated_at,
+    })),
+    retrieval: "keyword",
+    embedding: { status: "unavailable", reason: "embed_unavailable" },
+  };
+}
+
+export function realNotePut(note: MockOrbitaNote) {
+  return { id: note.id, title: note.title, updated_at: note.updated_at };
+}
+
+export function realNoteLink(from_id: string, to_id: string, rel: string) {
+  return { from_id, to_id, rel, created_at: "2026-12-20T00:00:00.000Z" };
+}

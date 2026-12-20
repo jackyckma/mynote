@@ -198,15 +198,19 @@ export class LocalVault implements VaultStore {
       body: note.body,
       frontmatter: note.frontmatter,
     });
+    const confirmed = await orbita.get(saved.id);
+    if (!confirmed.id || confirmed.body !== note.body) {
+      throw new StoreError(502, "Orbita 寫入結果無法確認，本機這張還在。");
+    }
     await this.remove(id);
-    return saved;
+    return confirmed;
   }
 }
 
 const ORBITA_SEARCH_MAX = 20;
 
 function orbitaItemToListItem(item: OrbitaListItem): VaultListItem {
-  return { id: item.id, title: item.title, updatedAt: item.updated_at };
+  return { id: item.id, title: item.title ?? "", updatedAt: item.updated_at };
 }
 
 function flattenFrontmatter(value: unknown): Record<string, string> {
@@ -227,15 +231,24 @@ function parseOrbitaNotePayload(payload: unknown, fallbackId?: string): VaultNot
   const id = typeof row.id === "string" ? row.id : fallbackId;
   if (!id) throw new OrbitaMcpError("Orbita 回傳的筆記缺少 id");
   const title = typeof row.title === "string" ? row.title : "";
-  const body = typeof row.body === "string" ? row.body : "";
+  if (typeof row.body !== "string") {
+    throw new OrbitaMcpError("Orbita 回傳的筆記缺少 body");
+  }
   const frontmatter = flattenFrontmatter(row.frontmatter);
-  return { id, title, body, frontmatter };
+  return { id, title, body: row.body, frontmatter };
 }
 
 function parseOrbitaListPayload(payload: unknown): VaultListItem[] {
-  if (!Array.isArray(payload)) return [];
+  const rows = Array.isArray(payload)
+    ? payload
+    : payload && typeof payload === "object" && Array.isArray((payload as { notes?: unknown }).notes)
+      ? (payload as { notes: unknown[] }).notes
+      : null;
+  if (!rows) {
+    throw new OrbitaMcpError("Orbita 回傳的清單格式不正確");
+  }
   const items: VaultListItem[] = [];
-  for (const entry of payload) {
+  for (const entry of rows) {
     if (!entry || typeof entry !== "object") continue;
     const row = entry as Record<string, unknown>;
     const id = typeof row.id === "string" ? row.id : "";
@@ -333,8 +346,8 @@ export class OrbitaVault implements VaultStore {
   }
 
   async list(): Promise<VaultListItem[]> {
-    const rows = await this.client.listNotes();
-    return rows.map(orbitaItemToListItem);
+    const page = await this.client.listNotes();
+    return page.notes.map(orbitaItemToListItem);
   }
 
   async get(id: string): Promise<VaultNote> {
@@ -346,8 +359,8 @@ export class OrbitaVault implements VaultStore {
     const q = query.trim();
     if (!q) return [];
     const capped = Math.min(topK, ORBITA_SEARCH_MAX);
-    const raw = await this.client.searchNotes(q, capped);
-    return parseOrbitaListPayload(raw);
+    const page = await this.client.searchNotes(q, capped);
+    return parseOrbitaListPayload(page);
   }
 
   async put(input: VaultPutInput): Promise<VaultNote> {
@@ -355,13 +368,13 @@ export class OrbitaVault implements VaultStore {
     if (!body.trim()) {
       throw new StoreError(422, "Orbita 不接受空的筆記內文");
     }
-    const raw = await this.client.putNote({
+    const ack = await this.client.putNote({
       id: input.id,
       title: input.title,
       body,
       frontmatter: input.frontmatter,
     });
-    return parseOrbitaNotePayload(raw, input.id);
+    return this.get(ack.id);
   }
 
   async link(fromId: string, toId: string, rel: string): Promise<NoteDetail> {
