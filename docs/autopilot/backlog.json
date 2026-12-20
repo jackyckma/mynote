@@ -713,13 +713,18 @@
         "T-0505"
       ],
       "flag": null,
-      "status": "in_review",
+      "status": "done",
       "retries": 0,
       "feedback": [
         {
           "at": "2026-12-20T07:10:00.000Z",
           "by": "maker",
           "message": "PR #29 opened; send-to-orbita API and UI button"
+        },
+        {
+          "at": "2026-12-20T08:03:00.000Z",
+          "by": "checker",
+          "message": "PR #29 merged after verify-all green."
         }
       ]
     },
