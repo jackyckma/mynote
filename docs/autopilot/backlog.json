@@ -961,7 +961,7 @@
       "deps": [
         "T-0506"
       ],
-      "status": "in_progress",
+      "status": "in_review",
       "flag": null,
       "retries": 0,
       "feedback": [
@@ -969,6 +969,11 @@
           "at": "2026-12-20T17:31:36.000Z",
           "by": "maker",
           "message": "Lease T-0801 on main before branching."
+        },
+        {
+          "at": "2026-12-20T17:36:54.000Z",
+          "by": "maker",
+          "message": "PR https://github.com/jackyckma/mynote/pull/32 opened; agent-verify green."
         }
       ]
     },
