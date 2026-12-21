@@ -35,8 +35,16 @@ export function jsonRpcOk(res: ServerResponse, id: number, data: unknown): void 
 }
 
 export function realNoteList(notes: MockOrbitaNote[], next_cursor?: string) {
-  const payload: { notes: Array<{ id: string; title: string | null; updated_at: string }>; next_cursor?: string } = {
-    notes: notes.map((note) => ({ id: note.id, title: note.title, updated_at: note.updated_at })),
+  const payload: {
+    notes: Array<{ id: string; title: string | null; updated_at: string; frontmatter?: Record<string, unknown> }>;
+    next_cursor?: string;
+  } = {
+    notes: notes.map((note) => ({
+      id: note.id,
+      title: note.title,
+      updated_at: note.updated_at,
+      frontmatter: note.frontmatter,
+    })),
   };
   if (next_cursor) payload.next_cursor = next_cursor;
   return payload;
