@@ -54,6 +54,7 @@ export function createApp(
     origin: (origin) => (DESKTOP_ORIGINS.has(origin) ? origin : null),
     allowMethods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
     allowHeaders: ["Content-Type", "Authorization"],
+    exposeHeaders: ["X-Orbita-Next-Cursor"],
     maxAge: 600,
   }));
 

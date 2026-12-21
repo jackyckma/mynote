@@ -102,7 +102,7 @@ test("GET /api/notes?cursor= forwards opaque cursor to note_list", async () => {
       assert.equal(body.params.name, "note_list");
       assert.equal(body.params.arguments.cursor, "opaque-page-2");
       assert.equal(body.params.arguments.include_frontmatter, true);
-      jsonRpcOk(res, body.id, realNoteList([sampleNote()]));
+      jsonRpcOk(res, body.id, realNoteList([sampleNote()], "opaque-page-3"));
     }, async (baseUrl) => {
       const store = NoteStore.open(":memory:", { seed: false });
       store.setActiveVault("orbita");
@@ -112,6 +112,7 @@ test("GET /api/notes?cursor= forwards opaque cursor to note_list", async () => {
       const list = await call(application, "GET", "/api/notes?cursor=opaque-page-2");
       assert.equal(list.status, 200);
       assert.equal(list.body.length, 1);
+      assert.equal(list.headers.get("X-Orbita-Next-Cursor"), "opaque-page-3");
       store.close();
     });
   } finally {

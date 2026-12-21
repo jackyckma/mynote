@@ -90,8 +90,8 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
   }, [query, tag, kindFilter, orbitaTypeFilter, archived, tick]);
 
   const visibleNotes = useMemo(
-    () => windowSlice(notes, noteWindowStart, NOTE_WINDOW_SIZE),
-    [notes, noteWindowStart],
+    () => (activeVault === "orbita" ? notes : windowSlice(notes, noteWindowStart, NOTE_WINDOW_SIZE)),
+    [activeVault, notes, noteWindowStart],
   );
   const noteWindowEnd = Math.min(noteWindowStart + NOTE_WINDOW_SIZE, notes.length);
   const canShiftNoteWindowBack = noteWindowStart > 0;
@@ -238,24 +238,29 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
             連封存一起看
           </label>
           <div className="note-window-controls" data-note-window>
-            {activeVault === "orbita" && orbitaNextCursor ? (
-              <button
-                type="button"
-                className="touch-target"
-                onClick={() => {
-                  void api.notes({
-                    q: query,
-                    kind: kindFilter || undefined,
-                    type: orbitaTypeFilter || undefined,
-                    cursor: orbitaNextCursor,
-                  }).then((result) => {
-                    setNotes((current) => [...current, ...result.notes]);
-                    setOrbitaNextCursor(result.nextCursor);
-                  }).catch((reason: Error) => setError(reason.message));
-                }}
-              >
-                載入更多
-              </button>
+            {activeVault === "orbita" ? (
+              <>
+                <span>{notes.length === 0 ? "0" : `已載入 ${notes.length} 筆`}</span>
+                {orbitaNextCursor ? (
+                  <button
+                    type="button"
+                    className="touch-target"
+                    onClick={() => {
+                      void api.notes({
+                        q: query,
+                        kind: kindFilter || undefined,
+                        type: orbitaTypeFilter || undefined,
+                        cursor: orbitaNextCursor,
+                      }).then((result) => {
+                        setNotes((current) => [...current, ...result.notes]);
+                        setOrbitaNextCursor(result.nextCursor);
+                      }).catch((reason: Error) => setError(reason.message));
+                    }}
+                  >
+                    載入更多
+                  </button>
+                ) : null}
+              </>
             ) : (
               <>
                 <button
