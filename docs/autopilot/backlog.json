@@ -1046,14 +1046,19 @@
       "deps": [
         "T-0802"
       ],
-      "status": "in_review",
+      "status": "ready",
       "flag": null,
-      "retries": 0,
+      "retries": 1,
       "feedback": [
         {
           "at": "2026-12-21T19:04:47.819Z",
           "by": "maker",
           "message": "PR #34 opened; acceptance green."
+        },
+        {
+          "at": "2026-12-21T20:04:27.759Z",
+          "by": "checker",
+          "message": "PR #34 verify-all 綠，但不合併。任務要求按下 data-paste-knowledge 後建立本機筆記；pasteKnowledge 走 api.create，activeVault 為 orbita 時 POST /api/notes 寫到 Orbita，且空正文會被 OrbitaVault.put 以 422 拒絕。送到 Orbita 只在本機 vault 可用，這條旅程會斷。退回 ready，retries=1。PR 保持開啟。"
         }
       ]
     },
