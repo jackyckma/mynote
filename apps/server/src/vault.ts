@@ -207,6 +207,7 @@ export class LocalVault implements VaultStore {
       body: note.body,
       frontmatter: note.frontmatter,
     });
+    // note_put only returns id, title, updated_at — note_get must confirm body before local delete.
     const confirmed = await orbita.get(saved.id);
     if (!confirmed.id || confirmed.body !== note.body) {
       throw new StoreError(502, "Orbita 寫入結果無法確認，本機這張還在。");

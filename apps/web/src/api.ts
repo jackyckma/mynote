@@ -144,6 +144,9 @@ export const api = {
   },
   note: (id: string) => request<NoteDetail>(`/api/notes/${id}`),
   create: (body: NotePatch) => request<NoteDetail>("/api/notes", { method: "POST", body: JSON.stringify(body) }),
+  /** Always creates in the local SQLite vault (used for「貼上成知識」while Orbita is selected). */
+  createLocal: (body: NotePatch) =>
+    request<NoteDetail>("/api/notes?vault=local", { method: "POST", body: JSON.stringify(body) }),
   patch: (id: string, body: NotePatch) => request<NoteDetail>(`/api/notes/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
   remove: (id: string) => request<void>(`/api/notes/${id}`, { method: "DELETE" }),
   sendToOrbita: (id: string) =>

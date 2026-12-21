@@ -125,6 +125,9 @@ export function createApp(
 
   app.post("/api/notes", async (c) => {
     const body = await jsonBody<NotePatch & { tags?: string[] }>(c);
+    if (c.req.query("vault") === "local") {
+      return c.json(localVault.createNote(body), 201);
+    }
     if (isOrbitaActive()) {
       const saved = await runOrbita(() => orbitaVault.put({
         title: body.title,
