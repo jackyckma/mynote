@@ -149,12 +149,19 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
   async function pasteKnowledge(): Promise<void> {
     const papers: PaperKey[] = ["cream", "blush", "sage", "mist", "butter"];
     try {
-      const created = await api.create({
+      const created = await api.createLocal({
         title: "未命名",
         body: "",
         kind: "knowledge",
         paper: papers[notes.length % papers.length],
       });
+      if (activeVault !== "local") {
+        const result = await api.setActiveVault("local");
+        setActiveVault(result.active);
+        setOrbitaTypeFilter("");
+        setOrbitaNextCursor(undefined);
+        setNotes([]);
+      }
       refresh();
       go(`#/write/${created.id}`);
     } catch (reason) {

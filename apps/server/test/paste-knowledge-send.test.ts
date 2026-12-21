@@ -82,6 +82,52 @@ async function call(application: ReturnType<typeof createApp>, method: string, u
   return { status: response.status, body: parsed };
 }
 
+test("paste-knowledge createLocal succeeds with empty body while orbita vault is active", async () => {
+  const previous = process.env.ORBITA_API_KEY;
+  process.env.ORBITA_API_KEY = TEST_KEY;
+  try {
+    await withMockMcp((_req, body, res) => {
+      if (body.params.name === "note_put") {
+        assert.fail("paste-knowledge create must not call note_put on Orbita");
+        return;
+      }
+      jsonRpcOk(res, body.id, { notes: [] });
+    }, async (baseUrl) => {
+      const store = NoteStore.open(":memory:", { seed: false });
+      store.setActiveVault("orbita");
+      const application = createApp(store, {
+        orbitaVault: new OrbitaVault(new OrbitaMcpClient({ baseUrl, fetch })),
+      });
+
+      const broken = await call(application, "POST", "/api/notes", {
+        title: "未命名",
+        body: "",
+        kind: "knowledge",
+      });
+      assert.equal(broken.status, 422, "plain POST while orbita active rejects empty body");
+
+      const created = await call(application, "POST", "/api/notes?vault=local", {
+        title: "未命名",
+        body: "",
+        kind: "knowledge",
+      });
+      assert.equal(created.status, 201);
+      assert.equal(created.body.kind, "knowledge");
+      assert.equal(store.getActiveVault(), "orbita");
+
+      store.setActiveVault("local");
+      const got = await call(application, "GET", `/api/notes/${created.body.id}`);
+      assert.equal(got.status, 200);
+      assert.equal(got.body.body, "");
+
+      store.close();
+    });
+  } finally {
+    if (previous === undefined) delete process.env.ORBITA_API_KEY;
+    else process.env.ORBITA_API_KEY = previous;
+  }
+});
+
 test("knowledge send-to-orbita keeps local note when note_put fails", async () => {
   const previous = process.env.ORBITA_API_KEY;
   process.env.ORBITA_API_KEY = TEST_KEY;
