@@ -999,7 +999,7 @@
       "deps": [
         "T-0801"
       ],
-      "status": "in_progress",
+      "status": "in_review",
       "flag": null,
       "retries": 1,
       "feedback": [
@@ -1017,6 +1017,11 @@
           "at": "2026-12-21T07:01:19.000Z",
           "by": "maker",
           "message": "Lease T-0802 on main before branching (retry fix pagination + CORS)."
+        },
+        {
+          "at": "2026-12-21T07:12:00.000Z",
+          "by": "maker",
+          "message": "PR #33 updated: Orbita 側欄列出已載入全頁、CORS expose X-Orbita-Next-Cursor；agent-verify green."
         }
       ]
     },
