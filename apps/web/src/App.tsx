@@ -31,6 +31,17 @@ function go(hash: string): void {
   window.location.hash = hash;
 }
 
+function firstMarkdownH1(body: string): string | null {
+  const match = /^#\s+(.+?)\s*$/m.exec(body);
+  return match ? match[1].trim() : null;
+}
+
+function titleFromBodyIfUnnamed(title: string, body: string): string | undefined {
+  const trimmed = title.trim();
+  if (trimmed && trimmed !== "未命名") return undefined;
+  return firstMarkdownH1(body) ?? undefined;
+}
+
 export function App() {
   const hash = useHash();
   const route = routeOf(hash);
@@ -135,6 +146,22 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
     go(`#/write/${created.id}`);
   }
 
+  async function pasteKnowledge(): Promise<void> {
+    const papers: PaperKey[] = ["cream", "blush", "sage", "mist", "butter"];
+    try {
+      const created = await api.create({
+        title: "未命名",
+        body: "",
+        kind: "knowledge",
+        paper: papers[notes.length % papers.length],
+      });
+      refresh();
+      go(`#/write/${created.id}`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "無法建立知識稿");
+    }
+  }
+
   const tags = useMemo(() => [...new Set(notes.flatMap((note) => note.tags))].sort(), [notes]);
   const active = notes.find((note) => note.id === selectedId) ?? notes[0];
   const writeId = selectedId ?? notes[0]?.id;
@@ -161,6 +188,7 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
         </nav>
         <div className="top-actions">
           <button className="touch-target" onClick={() => void createNote()}>新的一張</button>
+          <button type="button" className="touch-target" data-paste-knowledge onClick={() => void pasteKnowledge()}>貼上成知識</button>
           <button className="touch-target" onClick={() => void downloadExport().catch((reason: Error) => setError(reason.message))}>匯出</button>
           <button className="touch-target" onClick={() => setSettingsOpen(true)}>代理</button>
         </div>
@@ -563,6 +591,7 @@ function WritePane({
 }) {
   const [tagDraft, setTagDraft] = useState("");
   const [linkTarget, setLinkTarget] = useState("");
+  const [orbitaSendStatus, setOrbitaSendStatus] = useState("");
   const draft = useDraftSaver(id, onChange);
   const note = draft.note;
   const status = draft.status;
@@ -611,6 +640,24 @@ function WritePane({
     area.selectionEnd = place;
   }, [note?.body]);
 
+  useEffect(() => {
+    setOrbitaSendStatus("");
+  }, [id]);
+
+  function onSourcePaste(event: React.ClipboardEvent<HTMLTextAreaElement>): void {
+    const text = event.clipboardData.getData("text/plain");
+    if (!text) return;
+    event.preventDefault();
+    const area = event.currentTarget;
+    const start = area.selectionStart;
+    const end = area.selectionEnd;
+    const nextBody = area.value.slice(0, start) + text + area.value.slice(end);
+    const suggestedTitle = titleFromBodyIfUnnamed(note?.title ?? "", nextBody);
+    caret.current = start + text.length;
+    if (suggestedTitle) edit({ body: nextBody, title: suggestedTitle });
+    else edit({ body: nextBody });
+  }
+
   function onSourceKeyDown(event: ReactKeyboardEvent<HTMLTextAreaElement>): void {
     if (event.key !== "Tab") return;
     const area = event.currentTarget;
@@ -653,6 +700,7 @@ function WritePane({
               aria-label="Markdown 來源"
               value={note.body}
               onChange={(event) => edit({ body: event.target.value })}
+              onPaste={onSourcePaste}
               onKeyDown={onSourceKeyDown}
               spellCheck={false}
             />
@@ -740,18 +788,25 @@ function WritePane({
           }))}>匯出此則</button>
           <button type="button" onClick={() => edit({ archived: !note.archived })}>{note.archived ? "取消封存" : "封存"}</button>
           {showSendToOrbita ? (
-            <button
-              type="button"
-              data-send-to-orbita
-              onClick={() => {
-                if (!window.confirm("把這張送到 Orbita？本機這張會移除。")) return;
-                void draft.flush().then(() => api.sendToOrbita(note.id)).then(onDeleted).catch((reason: unknown) => {
-                  onError(reason instanceof Error ? reason.message : "無法送到 Orbita");
-                });
-              }}
-            >
-              送到 Orbita
-            </button>
+            <span className="send-orbita-wrap">
+              <button
+                type="button"
+                data-send-to-orbita
+                onClick={() => {
+                  if (!window.confirm("把這張送到 Orbita？本機這張會移除。")) return;
+                  setOrbitaSendStatus("");
+                  void draft.flush().then(() => api.sendToOrbita(note.id)).then(onDeleted).catch((reason: unknown) => {
+                    const message = reason instanceof Error ? reason.message : "無法送到 Orbita";
+                    const status = message.includes("本機") ? message : `${message}（本機這張還在）`;
+                    setOrbitaSendStatus(status);
+                    onError(message);
+                  });
+                }}
+              >
+                送到 Orbita
+              </button>
+              {orbitaSendStatus ? <span data-send-orbita-status>{orbitaSendStatus}</span> : null}
+            </span>
           ) : null}
           <button type="button" className="danger" onClick={() => {
             if (window.confirm("把這張紙撕掉？")) void api.remove(note.id).then(onDeleted);
