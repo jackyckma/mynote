@@ -1046,10 +1046,16 @@
       "deps": [
         "T-0802"
       ],
-      "status": "in_progress",
+      "status": "in_review",
       "flag": null,
       "retries": 0,
-      "feedback": []
+      "feedback": [
+        {
+          "at": "2026-12-21T19:04:47.819Z",
+          "by": "maker",
+          "message": "PR #34 opened; acceptance green."
+        }
+      ]
     },
     {
       "id": "T-0804",
