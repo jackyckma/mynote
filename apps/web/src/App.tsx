@@ -53,12 +53,10 @@ export function App() {
 }
 
 function OrbitaBrowsePanel({
-  browseKey,
   label,
   type,
   onError,
 }: {
-  browseKey: "reports" | "plans";
   label: string;
   type: "report" | "instruction";
   onError: (message: string) => void;
@@ -89,7 +87,7 @@ function OrbitaBrowsePanel({
   }, [load]);
 
   return (
-    <section className="orbita-browse" data-orbita-browse={browseKey}>
+    <section className="orbita-browse">
       <h3 className="orbita-browse-title">{label}</h3>
       <ul className="orbita-browse-list">
         {items.map((item) => (
@@ -335,8 +333,12 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
           ) : null}
           {activeVault === "orbita" ? (
             <>
-              <OrbitaBrowsePanel browseKey="reports" label="報告" type="report" onError={setError} />
-              <OrbitaBrowsePanel browseKey="plans" label="計畫" type="instruction" onError={setError} />
+              <section data-orbita-browse="reports">
+                <OrbitaBrowsePanel label="報告" type="report" onError={setError} />
+              </section>
+              <section data-orbita-browse="plans">
+                <OrbitaBrowsePanel label="計畫" type="instruction" onError={setError} />
+              </section>
             </>
           ) : null}
           <div className="tag-row">
