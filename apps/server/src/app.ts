@@ -2,7 +2,7 @@ import { buildStoredZip, isKind, type NoteKind } from "@mynote/core";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
-import { OrbitaMcpClient, OrbitaMcpError } from "./orbita-mcp.ts";
+import { OrbitaMcpClient, OrbitaMcpError, ORBITA_LIST_LIMIT } from "./orbita-mcp.ts";
 import { NoteStore, StoreError, type NotePatch } from "./store.ts";
 import {
   isVaultId,
@@ -91,6 +91,42 @@ export function createApp(
     if (!isVaultId(id)) throw new StoreError(400, "vault id 不正確");
     store.setActiveVault(id);
     return c.json({ active: id });
+  });
+
+  const orbitaBrowseTypes = new Set(["report", "instruction"]);
+
+  app.get("/api/orbita/notes", async (c) => {
+    const type = c.req.query("type")?.trim() ?? "";
+    if (!orbitaBrowseTypes.has(type)) {
+      throw new StoreError(400, "type 必須是 report 或 instruction");
+    }
+    const cursor = c.req.query("cursor")?.trim() ?? "";
+    const listQuery: { type: string; include_frontmatter: boolean; limit: number; cursor?: string } = {
+      type,
+      include_frontmatter: true,
+      limit: ORBITA_LIST_LIMIT,
+    };
+    if (cursor) listQuery.cursor = cursor;
+    const page = await runOrbita(() => orbitaVault.list(listQuery));
+    if (page.nextCursor) c.header("X-Orbita-Next-Cursor", page.nextCursor);
+    return c.json({
+      items: page.items.map((item) => ({
+        id: item.id,
+        title: item.title,
+        updatedAt: item.updatedAt,
+      })),
+    });
+  });
+
+  app.get("/api/orbita/notes/:id", async (c) => {
+    const note = await runOrbita(() => orbitaVault.get(c.req.param("id")));
+    const detail = vaultNoteToNoteDetail(note);
+    return c.json({
+      id: detail.id,
+      title: detail.title,
+      body: detail.body,
+      updatedAt: detail.updatedAt,
+    });
   });
 
   app.get("/api/notes", async (c) => {

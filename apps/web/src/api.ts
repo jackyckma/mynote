@@ -101,6 +101,19 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export type VaultId = "local" | "orbita";
 
+export interface OrbitaBrowseItem {
+  id: string;
+  title: string;
+  updatedAt: string;
+}
+
+export interface OrbitaBrowseNote {
+  id: string;
+  title: string;
+  body: string;
+  updatedAt: string;
+}
+
 export interface VaultListResponse {
   vaults: { id: VaultId; label: string }[];
   active: VaultId;
@@ -110,6 +123,26 @@ export const api = {
   vaults: () => request<VaultListResponse>("/api/vaults"),
   setActiveVault: (id: VaultId) =>
     request<{ active: VaultId }>("/api/vaults/active", { method: "PUT", body: JSON.stringify({ id }) }),
+  orbitaBrowseNotes: async (
+    type: "report" | "instruction",
+    cursor?: string,
+  ): Promise<{ items: OrbitaBrowseItem[]; nextCursor?: string }> => {
+    const params = new URLSearchParams({ type });
+    if (cursor) params.set("cursor", cursor);
+    const response = await fetch(`${apiBase()}/api/orbita/notes?${params}`);
+    if (!response.ok) {
+      const isJson = response.headers.get("content-type")?.includes("json");
+      const payload = isJson ? await response.json() : await response.text();
+      const message = isJson && payload && typeof payload === "object" && "error" in payload
+        ? String((payload as { error: unknown }).error)
+        : response.statusText;
+      throw new Error(message);
+    }
+    const items = (await response.json()) as { items: OrbitaBrowseItem[] };
+    const nextCursor = response.headers.get("X-Orbita-Next-Cursor") ?? undefined;
+    return { items: items.items, nextCursor: nextCursor || undefined };
+  },
+  orbitaBrowseNote: (id: string) => request<OrbitaBrowseNote>(`/api/orbita/notes/${id}`),
   notes: async (query: {
     q?: string;
     tag?: string;
