@@ -1083,7 +1083,7 @@
       "deps": [
         "T-0803"
       ],
-      "status": "in_progress",
+      "status": "in_review",
       "flag": null,
       "retries": 1,
       "feedback": [
@@ -1096,6 +1096,11 @@
           "at": "2026-12-22T08:04:13.538Z",
           "by": "checker",
           "message": "PR #35 verify-all 綠，但不合併。acceptance 要求 App.tsx 含字面 data-orbita-browse=\"reports\" 與 data-orbita-browse=\"plans\"；目前只有 data-orbita-browse={browseKey}，兩條 grep 失敗。退回 ready，retries=1。PR 保持開啟。"
+        },
+        {
+          "at": "2026-12-22T19:05:00.000Z",
+          "by": "maker",
+          "message": "PR #35 updated: wrapper sections with literal data-orbita-browse attributes; acceptance and agent-verify green."
         }
       ]
     },
