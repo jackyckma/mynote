@@ -395,6 +395,22 @@ export class OrbitaVault implements VaultStore {
     return this.client.getTicket(id);
   }
 
+  listProjects() {
+    return this.client.listProjects();
+  }
+
+  getProject(slug: string) {
+    return this.client.getProject(slug);
+  }
+
+  listMemories() {
+    return this.client.listMemories();
+  }
+
+  getMemory(key: string) {
+    return this.client.getMemory(key);
+  }
+
   async put(input: VaultPutInput): Promise<VaultNote> {
     const body = input.body ?? "";
     if (!body.trim()) {

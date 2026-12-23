@@ -127,6 +127,36 @@ export interface OrbitaBrowseTicket {
   body: string;
 }
 
+export interface OrbitaBrowseProjectItem {
+  slug: string;
+  name: string;
+  tier: string | null;
+  status: string | null;
+}
+
+export interface OrbitaBrowseProject {
+  slug: string;
+  name: string;
+  tier: string | null;
+  status: string | null;
+  body: string;
+}
+
+export interface OrbitaBrowseMemoryItem {
+  key: string;
+  updatedAt: string;
+}
+
+export interface OrbitaBrowseMemory {
+  key: string;
+  body: string;
+  updatedAt: string | null;
+}
+
+function orbitaMemoryPath(key: string): string {
+  return `/api/orbita/memories/${key.split("/").map((segment) => encodeURIComponent(segment)).join("/")}`;
+}
+
 export interface VaultListResponse {
   vaults: { id: VaultId; label: string }[];
   active: VaultId;
@@ -176,6 +206,11 @@ export const api = {
     return { items: items.items, nextCursor: nextCursor || undefined };
   },
   orbitaBrowseTicket: (id: string) => request<OrbitaBrowseTicket>(`/api/orbita/tickets/${id}`),
+  orbitaBrowseProjects: () => request<{ items: OrbitaBrowseProjectItem[] }>("/api/orbita/projects"),
+  orbitaBrowseProject: (slug: string) =>
+    request<OrbitaBrowseProject>(`/api/orbita/projects/${encodeURIComponent(slug)}`),
+  orbitaBrowseMemories: () => request<{ items: OrbitaBrowseMemoryItem[] }>("/api/orbita/memories"),
+  orbitaBrowseMemory: (key: string) => request<OrbitaBrowseMemory>(orbitaMemoryPath(key)),
   notes: async (query: {
     q?: string;
     tag?: string;
