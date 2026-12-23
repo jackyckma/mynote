@@ -129,6 +129,37 @@ export function createApp(
     });
   });
 
+  app.get("/api/orbita/tickets", async (c) => {
+    const cursor = c.req.query("cursor")?.trim() ?? "";
+    const project = c.req.query("project")?.trim() ?? "";
+    const status = c.req.query("status")?.trim() ?? "";
+    const listQuery: { cursor?: string; project?: string; status?: string; limit: number } = {
+      limit: ORBITA_LIST_LIMIT,
+    };
+    if (cursor) listQuery.cursor = cursor;
+    if (project) listQuery.project = project;
+    if (status) listQuery.status = status;
+    const page = await runOrbita(() => orbitaVault.listTickets(listQuery));
+    if (page.next_cursor) c.header("X-Orbita-Next-Cursor", page.next_cursor);
+    return c.json({
+      items: page.tickets.map((ticket) => ({
+        id: ticket.id,
+        title: ticket.title,
+        status: ticket.status,
+      })),
+    });
+  });
+
+  app.get("/api/orbita/tickets/:id", async (c) => {
+    const ticket = await runOrbita(() => orbitaVault.getTicket(c.req.param("id")));
+    return c.json({
+      id: ticket.id,
+      title: ticket.title,
+      status: ticket.status,
+      body: ticket.body,
+    });
+  });
+
   app.get("/api/notes", async (c) => {
     if (isOrbitaActive()) {
       const q = c.req.query("q")?.trim() ?? "";

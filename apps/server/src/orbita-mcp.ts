@@ -7,6 +7,8 @@
  * - note_search → { notes: [{ id, title, body, updated_at }], retrieval, embedding }
  * - note_put → { id, title, updated_at }  (no body, no frontmatter)
  * - note_link → { from_id, to_id, rel, created_at }
+ * - ticket_list → { tickets: [{ id, title, status }], next_cursor? }
+ * - ticket_get → ticket fields including title, status; may include body or description
  *
  * Still true: note_search top_k max 20; note_put rejects empty body and replaces
  * the whole frontmatter blob; there is no delete tool.
@@ -31,7 +33,11 @@ const ORBITA_NOTE_TOOLS = [
   "note_link",
 ] as const;
 
+const ORBITA_TICKET_TOOLS = ["ticket_list", "ticket_get"] as const;
+
 type OrbitaNoteTool = (typeof ORBITA_NOTE_TOOLS)[number];
+type OrbitaTicketTool = (typeof ORBITA_TICKET_TOOLS)[number];
+type OrbitaAuthScope = "notes" | "tickets";
 
 export class OrbitaMcpError extends Error {
   readonly status?: number;
@@ -101,6 +107,31 @@ export interface OrbitaLinkRecord {
   created_at: string;
 }
 
+export interface OrbitaTicketListItem {
+  id: string;
+  title: string;
+  status: string;
+}
+
+export interface OrbitaTicketListQuery {
+  project?: string;
+  status?: string;
+  limit?: number;
+  cursor?: string;
+}
+
+export interface OrbitaTicketListPage {
+  tickets: OrbitaTicketListItem[];
+  next_cursor?: string;
+}
+
+export interface OrbitaTicketRecord {
+  id: string;
+  title: string;
+  status: string;
+  body: string;
+}
+
 export interface OrbitaNotePutInput {
   id?: string;
   title?: string;
@@ -161,11 +192,70 @@ export class OrbitaMcpClient {
     return parseLinkRecord(payload);
   }
 
+  async listTickets(query: OrbitaTicketListQuery = {}): Promise<OrbitaTicketListPage> {
+    await this.ensureTicketListAvailable();
+    const args: Record<string, unknown> = {};
+    if (query.project) args.project = query.project;
+    if (query.status) args.status = query.status;
+    if (query.limit !== undefined) args.limit = query.limit;
+    if (query.cursor) args.cursor = query.cursor;
+    const payload = await this.callTicketTool("ticket_list", args);
+    return parseTicketListPage(payload);
+  }
+
+  async getTicket(id: string): Promise<OrbitaTicketRecord> {
+    await this.ensureTicketListAvailable();
+    const payload = await this.callTicketTool("ticket_get", { ticket_id: id });
+    return parseTicketRecord(payload, id);
+  }
+
+  private async ensureTicketListAvailable(): Promise<void> {
+    const names = await this.listMcpToolNames("tickets");
+    if (!names.has("ticket_list")) {
+      throw new OrbitaMcpError("Orbita MCP 未提供 ticket_list 工具", 501);
+    }
+  }
+
+  private async listMcpToolNames(scope: OrbitaAuthScope): Promise<Set<string>> {
+    const id = this.nextId++;
+    const body = { jsonrpc: "2.0", id, method: "tools/list" };
+    const { response, payload } = await this.postJsonRpc(body, scope);
+    if (payload.error) {
+      const status = response.status >= 400 ? response.status : 502;
+      throw new OrbitaMcpError(sanitizeRpcErrorMessage(status, payload.error.message, scope), status);
+    }
+    if (!response.ok) {
+      throw new OrbitaMcpError(`Orbita MCP 請求失敗（HTTP ${response.status}）`, response.status);
+    }
+    const names = new Set<string>();
+    const raw = payload.result;
+    let tools: Array<{ name?: string }> | undefined;
+    if (raw && typeof raw === "object" && !Array.isArray(raw) && Array.isArray((raw as { tools?: unknown }).tools)) {
+      tools = (raw as { tools: Array<{ name?: string }> }).tools;
+    } else {
+      const parsed = parseToolResult(raw as RpcToolResult | undefined);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && Array.isArray((parsed as { tools?: unknown }).tools)) {
+        tools = (parsed as { tools: Array<{ name?: string }> }).tools;
+      }
+    }
+    for (const tool of tools ?? []) {
+      if (typeof tool.name === "string" && tool.name) names.add(tool.name);
+    }
+    return names;
+  }
+
+  private callTicketTool(name: OrbitaTicketTool, arguments_: Record<string, unknown>): Promise<unknown> {
+    if (!ORBITA_TICKET_TOOLS.includes(name)) {
+      throw new OrbitaMcpError(`未知的 Orbita 工具：${name}`);
+    }
+    return this.toolsCall(name, arguments_, "tickets");
+  }
+
   private callNoteTool(name: OrbitaNoteTool, arguments_: Record<string, unknown>): Promise<unknown> {
     if (!ORBITA_NOTE_TOOLS.includes(name)) {
       throw new OrbitaMcpError(`未知的 Orbita 工具：${name}`);
     }
-    return this.toolsCall(name, arguments_);
+    return this.toolsCall(name, arguments_, "notes");
   }
 
   private apiKey(): string {
@@ -189,7 +279,10 @@ export class OrbitaMcpClient {
     };
   }
 
-  private async postJsonRpc(body: Record<string, unknown>): Promise<{ response: Response; payload: RpcResponse }> {
+  private async postJsonRpc(
+    body: Record<string, unknown>,
+    scope: OrbitaAuthScope = "notes",
+  ): Promise<{ response: Response; payload: RpcResponse }> {
     const response = await this.fetchFn(this.baseUrl, {
       method: "POST",
       headers: this.requestHeaders(),
@@ -199,10 +292,10 @@ export class OrbitaMcpClient {
     const text = await response.text();
 
     if (response.status === 401) {
-      throw new OrbitaMcpError(messageForOrbitaAuthFailure(401), 401);
+      throw new OrbitaMcpError(messageForOrbitaAuthFailure(401, scope), 401);
     }
     if (response.status === 403) {
-      throw new OrbitaMcpError(messageForOrbitaAuthFailure(403), 403);
+      throw new OrbitaMcpError(messageForOrbitaAuthFailure(403, scope), 403);
     }
 
     let payload: RpcResponse;
@@ -216,7 +309,11 @@ export class OrbitaMcpClient {
     return { response, payload };
   }
 
-  private async toolsCall(name: string, arguments_: Record<string, unknown>): Promise<unknown> {
+  private async toolsCall(
+    name: string,
+    arguments_: Record<string, unknown>,
+    scope: OrbitaAuthScope = "notes",
+  ): Promise<unknown> {
     const id = this.nextId++;
     const body = {
       jsonrpc: "2.0",
@@ -224,11 +321,11 @@ export class OrbitaMcpClient {
       method: "tools/call",
       params: { name, arguments: arguments_ },
     };
-    const { response, payload } = await this.postJsonRpc(body);
+    const { response, payload } = await this.postJsonRpc(body, scope);
 
     if (payload.error) {
       const status = response.status >= 400 ? response.status : 502;
-      throw new OrbitaMcpError(sanitizeRpcErrorMessage(status, payload.error.message), status);
+      throw new OrbitaMcpError(sanitizeRpcErrorMessage(status, payload.error.message, scope), status);
     }
 
     if (!response.ok) {
@@ -239,15 +336,18 @@ export class OrbitaMcpClient {
   }
 }
 
-function messageForOrbitaAuthFailure(status: 401 | 403): string {
+function messageForOrbitaAuthFailure(status: 401 | 403, scope: OrbitaAuthScope = "notes"): string {
   if (status === 401) {
     return "無法連線 Orbita：驗證失敗，請確認伺服器 API 金鑰與 client ID 設定是否正確。";
+  }
+  if (scope === "tickets") {
+    return "Orbita API 金鑰權限不足（需要 tickets:read）";
   }
   return "Orbita API 金鑰權限不足（需要 notes:read 與 notes:write）";
 }
 
-function sanitizeRpcErrorMessage(status: number, message?: string): string {
-  if (status === 401 || status === 403) return messageForOrbitaAuthFailure(status as 401 | 403);
+function sanitizeRpcErrorMessage(status: number, message?: string, scope: OrbitaAuthScope = "notes"): string {
+  if (status === 401 || status === 403) return messageForOrbitaAuthFailure(status as 401 | 403, scope);
   return message ?? "Orbita MCP 錯誤";
 }
 
@@ -409,4 +509,35 @@ function parseLinkRecord(payload: unknown): OrbitaLinkRecord {
     rel: row.rel,
     created_at: typeof row.created_at === "string" ? row.created_at : "",
   };
+}
+
+function parseTicketListItem(entry: unknown): OrbitaTicketListItem | null {
+  if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
+  const row = entry as Record<string, unknown>;
+  if (typeof row.id !== "string" || !row.id) return null;
+  const title = typeof row.title === "string" ? row.title : "";
+  const status = typeof row.status === "string" ? row.status : "";
+  return { id: row.id, title, status };
+}
+
+function parseTicketListPage(payload: unknown): OrbitaTicketListPage {
+  const row = asRecord(payload, "ticket_list");
+  if (!Array.isArray(row.tickets)) {
+    throw new OrbitaMcpError("Orbita ticket_list 回傳缺少 tickets");
+  }
+  const tickets = row.tickets.map(parseTicketListItem).filter((item): item is OrbitaTicketListItem => item !== null);
+  const page: OrbitaTicketListPage = { tickets };
+  if (typeof row.next_cursor === "string" && row.next_cursor) page.next_cursor = row.next_cursor;
+  return page;
+}
+
+function parseTicketRecord(payload: unknown, fallbackId: string): OrbitaTicketRecord {
+  const row = asRecord(payload, "ticket_get");
+  const id = typeof row.id === "string" && row.id ? row.id : fallbackId;
+  const title = typeof row.title === "string" ? row.title : "";
+  const status = typeof row.status === "string" ? row.status : "";
+  let body = "";
+  if (typeof row.body === "string") body = row.body;
+  else if (typeof row.description === "string") body = row.description;
+  return { id, title, status, body };
 }

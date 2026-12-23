@@ -1,6 +1,14 @@
 import { isKind, type NoteKind, type ReadStatus } from "@mynote/core";
 import { NoteStore, StoreError, type NoteDetail, type NotePatch, type NoteSummary } from "./store.ts";
-import { OrbitaMcpClient, OrbitaMcpError, type OrbitaListItem, type OrbitaListQuery } from "./orbita-mcp.ts";
+import {
+  OrbitaMcpClient,
+  OrbitaMcpError,
+  type OrbitaListItem,
+  type OrbitaListQuery,
+  type OrbitaTicketListQuery,
+  type OrbitaTicketListPage,
+  type OrbitaTicketRecord,
+} from "./orbita-mcp.ts";
 
 export type { OrbitaListQuery };
 
@@ -377,6 +385,14 @@ export class OrbitaVault implements VaultStore {
     const capped = Math.min(topK, ORBITA_SEARCH_MAX);
     const page = await this.client.searchNotes(q, capped);
     return parseOrbitaListPayload(page);
+  }
+
+  listTickets(query: OrbitaTicketListQuery = {}): Promise<OrbitaTicketListPage> {
+    return this.client.listTickets(query);
+  }
+
+  getTicket(id: string): Promise<OrbitaTicketRecord> {
+    return this.client.getTicket(id);
   }
 
   async put(input: VaultPutInput): Promise<VaultNote> {
