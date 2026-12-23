@@ -1,6 +1,6 @@
 import { COLUMNS, NOTE_TYPES, PAPERS, expandSlashLine, exportFilename, filterCommands, paperTilt, previewDelay, serializeNoteFile, setTaskDone, windowSlice, type ColumnKey, type NoteKind, type PaperKey, type ReadStatus } from "@mynote/core";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
-import { api, downloadExport, downloadNoteFile, openSticky, type NoteDetail, type NotePatch, type NoteSummary, type OrbitaBrowseItem, type OrbitaBrowseNote } from "./api";
+import { api, downloadExport, downloadNoteFile, openSticky, type NoteDetail, type NotePatch, type NoteSummary, type OrbitaBrowseItem, type OrbitaBrowseNote, type OrbitaBrowseTicket, type OrbitaBrowseTicketItem } from "./api";
 import { useDraftSaver } from "./draft";
 import { NoteBody } from "./rich";
 
@@ -115,6 +115,71 @@ function OrbitaBrowsePanel({
         <article className="orbita-browse-read" aria-readonly="true">
           <h4>{open.title?.trim() || "未命名"}</h4>
           <NoteBody body={open.body} />
+        </article>
+      ) : null}
+    </section>
+  );
+}
+
+function OrbitaTicketsBrowsePanel({ onError }: { onError: (message: string) => void }) {
+  const [items, setItems] = useState<OrbitaBrowseTicketItem[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | undefined>();
+  const [open, setOpen] = useState<OrbitaBrowseTicket | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const load = useCallback((mode: "reset" | "more", cursor?: string) => {
+    setLoading(true);
+    void api.orbitaBrowseTickets(mode === "more" ? cursor : undefined)
+      .then((result) => {
+        setItems((current) => (mode === "more" ? [...current, ...result.items] : result.items));
+        setNextCursor(result.nextCursor);
+      })
+      .catch((reason: Error) => {
+        setItems([]);
+        setNextCursor(undefined);
+        onError(reason.message);
+      })
+      .finally(() => setLoading(false));
+  }, [onError]);
+
+  useEffect(() => {
+    setOpen(null);
+    load("reset");
+  }, [load]);
+
+  return (
+    <section className="orbita-browse">
+      <h3 className="orbita-browse-title">票券</h3>
+      <ul className="orbita-browse-list">
+        {items.map((item) => (
+          <li key={item.id}>
+            <button
+              type="button"
+              className={`touch-target${open?.id === item.id ? " is-on" : ""}`}
+              onClick={() => {
+                void api.orbitaBrowseTicket(item.id)
+                  .then(setOpen)
+                  .catch((reason: Error) => onError(reason.message));
+              }}
+            >
+              {item.title?.trim() || "未命名"}
+              {item.status ? `（${item.status}）` : ""}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {nextCursor ? (
+        <button type="button" className="touch-target" disabled={loading} onClick={() => load("more", nextCursor)}>
+          載入更多
+        </button>
+      ) : null}
+      {open ? (
+        <article className="orbita-browse-read" aria-readonly="true">
+          <h4>
+            {open.title?.trim() || "未命名"}
+            {open.status ? `（${open.status}）` : ""}
+          </h4>
+          {open.body ? <NoteBody body={open.body} /> : <p>（無正文）</p>}
         </article>
       ) : null}
     </section>
@@ -338,6 +403,9 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
               </section>
               <section data-orbita-browse="plans">
                 <OrbitaBrowsePanel label="計畫" type="instruction" onError={setError} />
+              </section>
+              <section data-orbita-browse="tickets">
+                <OrbitaTicketsBrowsePanel onError={setError} />
               </section>
             </>
           ) : null}
