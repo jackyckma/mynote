@@ -1126,10 +1126,16 @@
       "deps": [
         "T-0804"
       ],
-      "status": "in_progress",
+      "status": "in_review",
       "flag": null,
       "retries": 0,
-      "feedback": []
+      "feedback": [
+        {
+          "at": "2026-12-23T07:10:00.000Z",
+          "by": "maker",
+          "message": "PR #36 opened; orbita tickets read-only API + sidebar browse."
+        }
+      ]
     },
     {
       "id": "T-0806",
