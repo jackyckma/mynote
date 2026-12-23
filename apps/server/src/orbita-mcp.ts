@@ -9,6 +9,10 @@
  * - note_link → { from_id, to_id, rel, created_at }
  * - ticket_list → { tickets: [{ id, title, status }], next_cursor? }
  * - ticket_get → ticket fields including title, status; may include body or description
+ * - project_list → { projects: [{ slug, name, tier?, status? }] }
+ * - project_get → slug, name, body or summary fields
+ * - memory_list → { memories: [{ key, updated_at }] }
+ * - memory_get → key, body (markdown text)
  *
  * Still true: note_search top_k max 20; note_put rejects empty body and replaces
  * the whole frontmatter blob; there is no delete tool.
@@ -35,9 +39,15 @@ const ORBITA_NOTE_TOOLS = [
 
 const ORBITA_TICKET_TOOLS = ["ticket_list", "ticket_get"] as const;
 
+const ORBITA_PROJECT_TOOLS = ["project_list", "project_get"] as const;
+const ORBITA_MEMORY_TOOLS = ["memory_list", "memory_get"] as const;
+
 type OrbitaNoteTool = (typeof ORBITA_NOTE_TOOLS)[number];
 type OrbitaTicketTool = (typeof ORBITA_TICKET_TOOLS)[number];
-type OrbitaAuthScope = "notes" | "tickets";
+type OrbitaProjectTool = (typeof ORBITA_PROJECT_TOOLS)[number];
+type OrbitaMemoryTool = (typeof ORBITA_MEMORY_TOOLS)[number];
+type OrbitaSessionTool = OrbitaProjectTool | OrbitaMemoryTool;
+type OrbitaAuthScope = "notes" | "tickets" | "sessions";
 
 export class OrbitaMcpError extends Error {
   readonly status?: number;
@@ -132,6 +142,40 @@ export interface OrbitaTicketRecord {
   body: string;
 }
 
+export interface OrbitaProjectListItem {
+  slug: string;
+  name: string;
+  tier?: string;
+  status?: string;
+}
+
+export interface OrbitaProjectListPage {
+  projects: OrbitaProjectListItem[];
+}
+
+export interface OrbitaProjectRecord {
+  slug: string;
+  name: string;
+  tier?: string;
+  status?: string;
+  body: string;
+}
+
+export interface OrbitaMemoryListItem {
+  key: string;
+  updated_at: string;
+}
+
+export interface OrbitaMemoryListPage {
+  memories: OrbitaMemoryListItem[];
+}
+
+export interface OrbitaMemoryRecord {
+  key: string;
+  updated_at?: string;
+  body: string;
+}
+
 export interface OrbitaNotePutInput {
   id?: string;
   title?: string;
@@ -209,6 +253,44 @@ export class OrbitaMcpClient {
     return parseTicketRecord(payload, id);
   }
 
+  async listProjects(): Promise<OrbitaProjectListPage> {
+    await this.ensureProjectListAvailable();
+    const payload = await this.callSessionTool("project_list", {});
+    return parseProjectListPage(payload);
+  }
+
+  async getProject(slug: string): Promise<OrbitaProjectRecord> {
+    await this.ensureProjectListAvailable();
+    const payload = await this.callSessionTool("project_get", { slug });
+    return parseProjectRecord(payload, slug);
+  }
+
+  async listMemories(): Promise<OrbitaMemoryListPage> {
+    await this.ensureMemoryListAvailable();
+    const payload = await this.callSessionTool("memory_list", {});
+    return parseMemoryListPage(payload);
+  }
+
+  async getMemory(key: string): Promise<OrbitaMemoryRecord> {
+    await this.ensureMemoryListAvailable();
+    const payload = await this.callSessionTool("memory_get", { key });
+    return parseMemoryRecord(payload, key);
+  }
+
+  private async ensureProjectListAvailable(): Promise<void> {
+    const names = await this.listMcpToolNames("sessions");
+    if (!names.has("project_list")) {
+      throw new OrbitaMcpError("Orbita MCP 未提供 project_list 工具", 501);
+    }
+  }
+
+  private async ensureMemoryListAvailable(): Promise<void> {
+    const names = await this.listMcpToolNames("sessions");
+    if (!names.has("memory_list")) {
+      throw new OrbitaMcpError("Orbita MCP 未提供 memory_list 工具", 501);
+    }
+  }
+
   private async ensureTicketListAvailable(): Promise<void> {
     const names = await this.listMcpToolNames("tickets");
     if (!names.has("ticket_list")) {
@@ -249,6 +331,15 @@ export class OrbitaMcpClient {
       throw new OrbitaMcpError(`未知的 Orbita 工具：${name}`);
     }
     return this.toolsCall(name, arguments_, "tickets");
+  }
+
+  private callSessionTool(name: OrbitaSessionTool, arguments_: Record<string, unknown>): Promise<unknown> {
+    const projectTools: readonly string[] = ORBITA_PROJECT_TOOLS;
+    const memoryTools: readonly string[] = ORBITA_MEMORY_TOOLS;
+    if (!projectTools.includes(name) && !memoryTools.includes(name)) {
+      throw new OrbitaMcpError(`未知的 Orbita 工具：${name}`);
+    }
+    return this.toolsCall(name, arguments_, "sessions");
   }
 
   private callNoteTool(name: OrbitaNoteTool, arguments_: Record<string, unknown>): Promise<unknown> {
@@ -342,6 +433,9 @@ function messageForOrbitaAuthFailure(status: 401 | 403, scope: OrbitaAuthScope =
   }
   if (scope === "tickets") {
     return "Orbita API 金鑰權限不足（需要 tickets:read）";
+  }
+  if (scope === "sessions") {
+    return "Orbita API 金鑰權限不足（需要 sessions:use）";
   }
   return "Orbita API 金鑰權限不足（需要 notes:read 與 notes:write）";
 }
@@ -540,4 +634,69 @@ function parseTicketRecord(payload: unknown, fallbackId: string): OrbitaTicketRe
   if (typeof row.body === "string") body = row.body;
   else if (typeof row.description === "string") body = row.description;
   return { id, title, status, body };
+}
+
+function parseProjectListItem(entry: unknown): OrbitaProjectListItem | null {
+  if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
+  const row = entry as Record<string, unknown>;
+  const slug = typeof row.slug === "string" && row.slug ? row.slug : null;
+  if (!slug) return null;
+  const name = typeof row.name === "string" ? row.name : slug;
+  const item: OrbitaProjectListItem = { slug, name };
+  if (typeof row.tier === "string" && row.tier) item.tier = row.tier;
+  if (typeof row.status === "string" && row.status) item.status = row.status;
+  return item;
+}
+
+function parseProjectListPage(payload: unknown): OrbitaProjectListPage {
+  const row = asRecord(payload, "project_list");
+  if (!Array.isArray(row.projects)) {
+    throw new OrbitaMcpError("Orbita project_list 回傳缺少 projects");
+  }
+  const projects = row.projects.map(parseProjectListItem).filter((item): item is OrbitaProjectListItem => item !== null);
+  return { projects };
+}
+
+function parseProjectRecord(payload: unknown, fallbackSlug: string): OrbitaProjectRecord {
+  const row = asRecord(payload, "project_get");
+  const slug = typeof row.slug === "string" && row.slug ? row.slug : fallbackSlug;
+  const name = typeof row.name === "string" ? row.name : slug;
+  let body = "";
+  if (typeof row.body === "string") body = row.body;
+  else if (typeof row.summary === "string") body = row.summary;
+  else if (typeof row.markdown === "string") body = row.markdown;
+  const record: OrbitaProjectRecord = { slug, name, body };
+  if (typeof row.tier === "string" && row.tier) record.tier = row.tier;
+  if (typeof row.status === "string" && row.status) record.status = row.status;
+  return record;
+}
+
+function parseMemoryListItem(entry: unknown): OrbitaMemoryListItem | null {
+  if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
+  const row = entry as Record<string, unknown>;
+  const key = typeof row.key === "string" && row.key ? row.key : null;
+  if (!key) return null;
+  const updated_at = typeof row.updated_at === "string" ? row.updated_at : "";
+  return { key, updated_at };
+}
+
+function parseMemoryListPage(payload: unknown): OrbitaMemoryListPage {
+  const row = asRecord(payload, "memory_list");
+  if (!Array.isArray(row.memories)) {
+    throw new OrbitaMcpError("Orbita memory_list 回傳缺少 memories");
+  }
+  const memories = row.memories.map(parseMemoryListItem).filter((item): item is OrbitaMemoryListItem => item !== null);
+  return { memories };
+}
+
+function parseMemoryRecord(payload: unknown, fallbackKey: string): OrbitaMemoryRecord {
+  const row = asRecord(payload, "memory_get");
+  const key = typeof row.key === "string" && row.key ? row.key : fallbackKey;
+  let body = "";
+  if (typeof row.body === "string") body = row.body;
+  else if (typeof row.content === "string") body = row.content;
+  else if (typeof row.text === "string") body = row.text;
+  const record: OrbitaMemoryRecord = { key, body };
+  if (typeof row.updated_at === "string" && row.updated_at) record.updated_at = row.updated_at;
+  return record;
 }

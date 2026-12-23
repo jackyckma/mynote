@@ -160,6 +160,51 @@ export function createApp(
     });
   });
 
+  app.get("/api/orbita/projects", async (c) => {
+    const page = await runOrbita(() => orbitaVault.listProjects());
+    return c.json({
+      items: page.projects.map((project) => ({
+        slug: project.slug,
+        name: project.name,
+        tier: project.tier ?? null,
+        status: project.status ?? null,
+      })),
+    });
+  });
+
+  app.get("/api/orbita/projects/:slug", async (c) => {
+    const project = await runOrbita(() => orbitaVault.getProject(c.req.param("slug")));
+    return c.json({
+      slug: project.slug,
+      name: project.name,
+      tier: project.tier ?? null,
+      status: project.status ?? null,
+      body: project.body,
+    });
+  });
+
+  app.get("/api/orbita/memories", async (c) => {
+    const page = await runOrbita(() => orbitaVault.listMemories());
+    return c.json({
+      items: page.memories.map((memory) => ({
+        key: memory.key,
+        updatedAt: memory.updated_at,
+      })),
+    });
+  });
+
+  app.get("/api/orbita/memories/*", async (c) => {
+    const rawKey = c.req.path.replace(/^\/api\/orbita\/memories\/?/, "");
+    if (!rawKey) throw new StoreError(404, "記憶鍵不存在");
+    const key = decodeURIComponent(rawKey);
+    const memory = await runOrbita(() => orbitaVault.getMemory(key));
+    return c.json({
+      key: memory.key,
+      body: memory.body,
+      updatedAt: memory.updated_at ?? null,
+    });
+  });
+
   app.get("/api/notes", async (c) => {
     if (isOrbitaActive()) {
       const q = c.req.query("q")?.trim() ?? "";
