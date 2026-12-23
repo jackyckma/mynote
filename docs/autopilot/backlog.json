@@ -1126,7 +1126,7 @@
       "deps": [
         "T-0804"
       ],
-      "status": "in_review",
+      "status": "done",
       "flag": null,
       "retries": 0,
       "feedback": [
@@ -1134,6 +1134,11 @@
           "at": "2026-12-23T07:10:00.000Z",
           "by": "maker",
           "message": "PR #36 opened; orbita tickets read-only API + sidebar browse."
+        },
+        {
+          "at": "2026-12-23T08:05:17.000Z",
+          "by": "checker",
+          "message": "PR #36 merged after verify-all green."
         }
       ]
     },
