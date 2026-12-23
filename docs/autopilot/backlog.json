@@ -1160,10 +1160,16 @@
       "deps": [
         "T-0805"
       ],
-      "status": "in_progress",
+      "status": "in_review",
       "flag": null,
       "retries": 0,
-      "feedback": []
+      "feedback": [
+        {
+          "at": "2026-12-23T19:12:00.000Z",
+          "by": "maker",
+          "message": "PR #37 opened; orbita projects/memories read-only API + sidebar browse."
+        }
+      ]
     },
     {
       "id": "T-0807",
