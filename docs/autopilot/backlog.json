@@ -1192,10 +1192,16 @@
       "deps": [
         "T-0806"
       ],
-      "status": "in_progress",
+      "status": "in_review",
       "flag": null,
       "retries": 0,
-      "feedback": []
+      "feedback": [
+        {
+          "at": "2026-12-24T07:02:30.000Z",
+          "by": "maker",
+          "message": "PR #38 opened; mobile drawer opaque paper, data-drawer-close, Orbita send in sheet toolbar."
+        }
+      ]
     },
     {
       "id": "T-0701",

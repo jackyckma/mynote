@@ -4,8 +4,8 @@
     "T-0807": {
       "by": "maker",
       "since": "2026-12-24T07:00:55.000Z",
-      "branch": null,
-      "pr": null
+      "branch": "cursor/T-0807-mobile-drawer-orbita-toolbar",
+      "pr": 38
     }
   }
 }
