@@ -562,7 +562,7 @@
         "T-0608",
         "T-0807"
       ],
-      "status": "in_review",
+      "status": "done",
       "flag": null,
       "retries": 0,
       "feedback": [
@@ -570,6 +570,11 @@
           "at": "2026-12-24T19:06:00.000Z",
           "by": "maker",
           "message": "PR https://github.com/jackyckma/mynote/pull/39 — vaultListState + data-vault-list-state on note list; agent-verify green."
+        },
+        {
+          "at": "2026-12-24T20:04:05.000Z",
+          "by": "checker",
+          "message": "PR #39 merged after verify-all green."
         }
       ]
     },
