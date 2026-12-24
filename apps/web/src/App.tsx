@@ -445,6 +445,15 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
       {error ? <p className="banner" role="alert">{error}<button onClick={() => setError("")}>知道了</button></p> : null}
       <div className="stage" onClick={() => drawerOpen && setDrawerOpen(false)}>
         <aside className="sidebar" onClick={(event) => event.stopPropagation()}>
+          <button
+            type="button"
+            className="drawer-close touch-target"
+            data-drawer-close
+            aria-label="關閉筆記列表"
+            onClick={() => setDrawerOpen(false)}
+          >
+            關閉
+          </button>
           <label className="search">
             <span>找一張紙</span>
             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="標題或內文" />
@@ -958,6 +967,28 @@ function WritePane({
             ))}
           </div>
           <span className="save-state" data-save-state={draft.saveState}>{status}</span>
+          {showSendToOrbita ? (
+            <span className="send-orbita-wrap sheet-toolbar-orbita">
+              <button
+                type="button"
+                className="touch-target"
+                data-send-to-orbita
+                onClick={() => {
+                  if (!window.confirm("把這張送到 Orbita？本機這張會移除。")) return;
+                  setOrbitaSendStatus("");
+                  void draft.flush().then(() => api.sendToOrbita(note.id)).then(onDeleted).catch((reason: unknown) => {
+                    const message = reason instanceof Error ? reason.message : "無法送到 Orbita";
+                    const status = message.includes("本機") ? message : `${message}（本機這張還在）`;
+                    setOrbitaSendStatus(status);
+                    onError(message);
+                  });
+                }}
+              >
+                送到 Orbita
+              </button>
+              {orbitaSendStatus ? <span data-send-orbita-status>{orbitaSendStatus}</span> : null}
+            </span>
+          ) : null}
         </div>
         <MetadataPanel note={note} onPatch={patchMetadata} />
         <div className={`editor-grid is-${mode}`}>
@@ -1055,27 +1086,6 @@ function WritePane({
             links: note.links.flatMap((link) => link.kind === "wikilink" ? [] : [{ to: link.toId, kind: link.kind }]),
           }))}>匯出此則</button>
           <button type="button" onClick={() => edit({ archived: !note.archived })}>{note.archived ? "取消封存" : "封存"}</button>
-          {showSendToOrbita ? (
-            <span className="send-orbita-wrap">
-              <button
-                type="button"
-                data-send-to-orbita
-                onClick={() => {
-                  if (!window.confirm("把這張送到 Orbita？本機這張會移除。")) return;
-                  setOrbitaSendStatus("");
-                  void draft.flush().then(() => api.sendToOrbita(note.id)).then(onDeleted).catch((reason: unknown) => {
-                    const message = reason instanceof Error ? reason.message : "無法送到 Orbita";
-                    const status = message.includes("本機") ? message : `${message}（本機這張還在）`;
-                    setOrbitaSendStatus(status);
-                    onError(message);
-                  });
-                }}
-              >
-                送到 Orbita
-              </button>
-              {orbitaSendStatus ? <span data-send-orbita-status>{orbitaSendStatus}</span> : null}
-            </span>
-          ) : null}
           <button type="button" className="danger" onClick={() => {
             if (window.confirm("把這張紙撕掉？")) void api.remove(note.id).then(onDeleted);
           }}>撕掉</button>
