@@ -311,6 +311,7 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
   const [noteWindowStart, setNoteWindowStart] = useState(0);
   const NOTE_WINDOW_SIZE = 40;
   const [activeVault, setActiveVault] = useState<"local" | "orbita">("local");
+  const [vaultListState, setVaultListState] = useState<"ready" | "error">("ready");
 
   const refresh = useCallback(() => setTick((value) => value + 1), []);
 
@@ -329,9 +330,11 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
       }).then((result) => {
         setNotes(result.notes);
         setOrbitaNextCursor(result.nextCursor);
+        setVaultListState("ready");
       }).catch((reason: Error) => {
         setNotes([]);
         setOrbitaNextCursor(undefined);
+        setVaultListState("error");
         setError(reason.message);
       });
     }, 180);
@@ -477,6 +480,7 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
                   })
                   .catch((reason: Error) => {
                     setNotes([]);
+                    setVaultListState("error");
                     setError(reason.message);
                   });
               }}
@@ -590,7 +594,7 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
               </>
             )}
           </div>
-          <ul className="note-list">
+          <ul className="note-list" data-vault-list-state={vaultListState}>
             {visibleNotes.map((note) => (
               <li key={note.id}>
                 <button className={`touch-target${note.id === active?.id ? " is-on" : ""}`} onClick={() => openNote(note.id)} data-paper={note.paper}>
