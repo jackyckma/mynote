@@ -592,7 +592,7 @@
       "deps": [
         "T-0611"
       ],
-      "status": "in_review",
+      "status": "done",
       "flag": null,
       "retries": 0,
       "feedback": [
@@ -600,6 +600,11 @@
           "at": "2026-12-25T07:02:00.000Z",
           "by": "maker",
           "message": "PR https://github.com/jackyckma/mynote/pull/40 — paste knowledge focuses source body + source mode; agent-verify green."
+        },
+        {
+          "at": "2026-12-25T08:03:58.000Z",
+          "by": "checker",
+          "message": "PR #40 merged after verify-all green."
         }
       ]
     },
