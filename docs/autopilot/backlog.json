@@ -622,7 +622,7 @@
       "deps": [
         "T-0612"
       ],
-      "status": "in_review",
+      "status": "done",
       "flag": null,
       "retries": 0,
       "feedback": [
@@ -630,6 +630,11 @@
           "at": "2026-12-25T19:12:00.000Z",
           "by": "maker",
           "message": "PR https://github.com/jackyckma/mynote/pull/41 — remove stale orbita-gap CSS; kind/type filters already active; agent-verify green."
+        },
+        {
+          "at": "2026-12-25T20:03:56.000Z",
+          "by": "checker",
+          "message": "PR #41 merged after verify-all green."
         }
       ]
     },
