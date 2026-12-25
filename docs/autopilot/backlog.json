@@ -592,10 +592,16 @@
       "deps": [
         "T-0611"
       ],
-      "status": "in_progress",
+      "status": "in_review",
       "flag": null,
       "retries": 0,
-      "feedback": []
+      "feedback": [
+        {
+          "at": "2026-12-25T07:02:00.000Z",
+          "by": "maker",
+          "message": "PR https://github.com/jackyckma/mynote/pull/40 — paste knowledge focuses source body + source mode; agent-verify green."
+        }
+      ]
     },
     {
       "id": "T-0613",

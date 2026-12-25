@@ -4,8 +4,8 @@
     "T-0612": {
       "by": "maker",
       "since": "2026-12-25T07:00:41.000Z",
-      "branch": null,
-      "pr": null
+      "branch": "cursor/t-0612-paste-knowledge-body-focus",
+      "pr": "https://github.com/jackyckma/mynote/pull/40"
     }
   }
 }
