@@ -4,8 +4,8 @@
     "T-0613": {
       "by": "maker",
       "since": "2026-12-25T19:08:00.000Z",
-      "branch": null,
-      "pr": null
+      "branch": "cursor/T-0613-orbita-type-filter-gap",
+      "pr": "https://github.com/jackyckma/mynote/pull/41"
     }
   }
 }

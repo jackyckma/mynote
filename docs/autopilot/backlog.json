@@ -622,10 +622,16 @@
       "deps": [
         "T-0612"
       ],
-      "status": "in_progress",
+      "status": "in_review",
       "flag": null,
       "retries": 0,
-      "feedback": []
+      "feedback": [
+        {
+          "at": "2026-12-25T19:12:00.000Z",
+          "by": "maker",
+          "message": "PR https://github.com/jackyckma/mynote/pull/41 — remove stale orbita-gap CSS; kind/type filters already active; agent-verify green."
+        }
+      ]
     },
     {
       "id": "T-0614",
