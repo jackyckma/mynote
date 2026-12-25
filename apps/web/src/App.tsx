@@ -312,6 +312,7 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
   const NOTE_WINDOW_SIZE = 40;
   const [activeVault, setActiveVault] = useState<"local" | "orbita">("local");
   const [vaultListState, setVaultListState] = useState<"ready" | "error">("ready");
+  const [bodyFocusNoteId, setBodyFocusNoteId] = useState<string | null>(null);
 
   const refresh = useCallback(() => setTick((value) => value + 1), []);
 
@@ -408,6 +409,8 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
         setNotes([]);
       }
       refresh();
+      setMode("source");
+      setBodyFocusNoteId(created.id);
       go(`#/write/${created.id}`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "無法建立知識稿");
@@ -619,6 +622,8 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
               onDeleted={() => { refresh(); go("#/desk"); }}
               onError={setError}
               showSendToOrbita={activeVault === "local"}
+              focusBody={bodyFocusNoteId === writeId}
+              onBodyFocusHandled={() => setBodyFocusNoteId(null)}
             />
           ) : null}
           {view === "write" && !writeId ? <Empty onCreate={() => void createNote()} /> : null}
@@ -860,6 +865,8 @@ function WritePane({
   onDeleted,
   onError,
   showSendToOrbita,
+  focusBody,
+  onBodyFocusHandled,
 }: {
   id: string;
   others: NoteSummary[];
@@ -869,6 +876,8 @@ function WritePane({
   onDeleted: () => void;
   onError: (message: string) => void;
   showSendToOrbita: boolean;
+  focusBody?: boolean;
+  onBodyFocusHandled?: () => void;
 }) {
   const [tagDraft, setTagDraft] = useState("");
   const [linkTarget, setLinkTarget] = useState("");
@@ -924,6 +933,15 @@ function WritePane({
   useEffect(() => {
     setOrbitaSendStatus("");
   }, [id]);
+
+  useEffect(() => {
+    if (!focusBody || !note) return;
+    const handle = window.requestAnimationFrame(() => {
+      sourceRef.current?.focus();
+      onBodyFocusHandled?.();
+    });
+    return () => window.cancelAnimationFrame(handle);
+  }, [focusBody, note, id, onBodyFocusHandled]);
 
   function onSourcePaste(event: React.ClipboardEvent<HTMLTextAreaElement>): void {
     const text = event.clipboardData.getData("text/plain");
