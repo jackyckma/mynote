@@ -136,16 +136,6 @@ a:focus-visible {
   padding: 6px 2px;
   color: #2c2118;
 }
-.orbita-gap {
-  margin: 6px 0 0;
-  font-size: 12px;
-  line-height: 1.4;
-  color: #5c4636;
-}
-.tag-row[data-orbita-kind-disabled="true"] button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
 .search input, .meta input, .meta select, .link-add select, .title-input, .source, .modal textarea, .sticky-sheet textarea,
 .metadata-panel input, .metadata-panel select {
   width: 100%;
