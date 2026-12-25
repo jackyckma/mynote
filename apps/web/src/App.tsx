@@ -506,7 +506,7 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
             ))}
           </div>
           {activeVault === "orbita" ? (
-            <div className="tag-row" data-filter="type">
+            <div className="tag-row" data-filter="type" aria-label="Orbita 文件類型">
               <button type="button" className={orbitaTypeFilter === "" ? "is-on" : ""} onClick={() => setOrbitaTypeFilter("")}>全部類型</button>
               {(["report", "instruction", "decision"] as const).map((name) => (
                 <button
