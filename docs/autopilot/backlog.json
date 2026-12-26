@@ -653,10 +653,16 @@
       "deps": [
         "T-0613"
       ],
-      "status": "in_progress",
+      "status": "in_review",
       "flag": null,
       "retries": 0,
-      "feedback": []
+      "feedback": [
+        {
+          "at": "2026-12-26T07:03:00.000Z",
+          "by": "maker",
+          "message": "PR https://github.com/jackyckma/mynote/pull/42 — Orbita browse wrappers confirmed; comment anchor; acceptance + agent-verify green."
+        }
+      ]
     },
     {
       "id": "T-0615",
