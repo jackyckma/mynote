@@ -683,7 +683,7 @@
       "deps": [
         "T-0614"
       ],
-      "status": "in_review",
+      "status": "done",
       "flag": null,
       "retries": 0,
       "feedback": [
@@ -691,6 +691,11 @@
           "at": "2026-12-26T19:05:00.000Z",
           "by": "maker",
           "message": "PR https://github.com/jackyckma/mynote/pull/43 — mobile drawer uses opaque var(--paper) + ruled lines; acceptance + agent-verify green."
+        },
+        {
+          "at": "2026-12-26T20:04:30.000Z",
+          "by": "checker",
+          "message": "PR #43 merged after verify-all green."
         }
       ]
     },
