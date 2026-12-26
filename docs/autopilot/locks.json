@@ -4,8 +4,8 @@
     "T-0615": {
       "by": "maker",
       "since": "2026-12-26T19:03:13.000Z",
-      "branch": null,
-      "pr": null
+      "branch": "cursor/T-0615-opaque-mobile-drawer",
+      "pr": "https://github.com/jackyckma/mynote/pull/43"
     }
   }
 }

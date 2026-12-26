@@ -683,10 +683,16 @@
       "deps": [
         "T-0614"
       ],
-      "status": "in_progress",
+      "status": "in_review",
       "flag": null,
       "retries": 0,
-      "feedback": []
+      "feedback": [
+        {
+          "at": "2026-12-26T19:05:00.000Z",
+          "by": "maker",
+          "message": "PR https://github.com/jackyckma/mynote/pull/43 — mobile drawer uses opaque var(--paper) + ruled lines; acceptance + agent-verify green."
+        }
+      ]
     },
     {
       "id": "T-0616",
