@@ -522,6 +522,7 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
           ) : null}
           {activeVault === "orbita" ? (
             <>
+              {/* Orbita 只讀瀏覽：報告、計畫、票券、專案、記憶（docs/ux-audit-2026-12.md） */}
               <section data-orbita-browse="reports">
                 <OrbitaBrowsePanel label="報告" type="report" onError={setError} />
               </section>
