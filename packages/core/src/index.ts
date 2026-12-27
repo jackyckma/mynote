@@ -156,14 +156,50 @@ export function setTaskDone(markdown: string, line: number, done: boolean): stri
   return lines.join("\n");
 }
 
+const WIKILINK_PATTERN = /\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|([^\]]+))?\]\]/g;
+
 export function extractWikilinks(markdown: string): string[] {
   const found: string[] = [];
-  const pattern = /\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|[^\]]+)?\]\]/g;
-  for (const match of markdown.matchAll(pattern)) {
+  for (const match of markdown.matchAll(WIKILINK_PATTERN)) {
     const title = match[1].trim();
     if (title && !found.includes(title)) found.push(title);
   }
   return found;
+}
+
+export type WikilinkSegment =
+  | { kind: "text"; text: string }
+  | { kind: "wikilink"; title: string; label: string };
+
+/** Split plain text into prose and `[[wikilink]]` spans (title before `#` or `|`). */
+export function splitWikilinks(text: string): WikilinkSegment[] {
+  const segments: WikilinkSegment[] = [];
+  let lastIndex = 0;
+  for (const match of text.matchAll(WIKILINK_PATTERN)) {
+    const index = match.index ?? 0;
+    if (index > lastIndex) segments.push({ kind: "text", text: text.slice(lastIndex, index) });
+    const title = match[1].trim();
+    const alias = match[2]?.trim();
+    segments.push({ kind: "wikilink", title, label: alias || title });
+    lastIndex = index + match[0].length;
+  }
+  if (lastIndex < text.length) segments.push({ kind: "text", text: text.slice(lastIndex) });
+  return segments;
+}
+
+/** Same title resolution as wikilink sync: newest note with that title, optionally excluding the source. */
+export function noteIdForWikilinkTitle<T extends { id: string; title: string; updatedAt: string }>(
+  notes: readonly T[],
+  title: string,
+  fromNoteId?: string,
+): string | null {
+  let best: T | null = null;
+  for (const note of notes) {
+    if (note.title !== title) continue;
+    if (fromNoteId && note.id === fromNoteId) continue;
+    if (!best || note.updatedAt > best.updatedAt) best = note;
+  }
+  return best?.id ?? null;
 }
 
 export type NoteBlock =

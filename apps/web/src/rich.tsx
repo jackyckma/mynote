@@ -1,17 +1,59 @@
-import { segmentNote, type NoteBlock } from "@mynote/core";
+import { segmentNote, splitWikilinks, type NoteBlock } from "@mynote/core";
 import DOMPurify from "dompurify";
 import { marked } from "marked";
 import { useEffect, useMemo, useRef } from "react";
 
 marked.setOptions({ gfm: true, breaks: true });
 
-function Markdown({ source }: { source: string }) {
-  const html = useMemo(() => {
-    const parsed = marked.parse(source, { async: false }) as string;
-    return DOMPurify.sanitize(parsed);
-  }, [source]);
+function renderMarkdownHtml(source: string): string {
+  const parsed = marked.parse(source, { async: false }) as string;
+  return DOMPurify.sanitize(parsed);
+}
+
+function Markdown({
+  source,
+  onWikilink,
+  resolveWikilinkId,
+}: {
+  source: string;
+  onWikilink?: (title: string) => void;
+  resolveWikilinkId?: (title: string) => string | null;
+}) {
+  const segments = useMemo(() => splitWikilinks(source), [source]);
+  const singleText = segments.length === 1 && segments[0].kind === "text";
+  const html = useMemo(() => (singleText ? renderMarkdownHtml(source) : ""), [singleText, source]);
   if (!source.trim()) return null;
-  return <div className="md" dangerouslySetInnerHTML={{ __html: html }} />;
+  if (singleText) return <div className="md" dangerouslySetInnerHTML={{ __html: html }} />;
+  return (
+    <div className="md">
+      {segments.map((segment, index) => {
+        if (segment.kind === "text") {
+          if (!segment.text) return null;
+          const chunk = renderMarkdownHtml(segment.text);
+          return <span key={index} dangerouslySetInnerHTML={{ __html: chunk }} />;
+        }
+        const targetId = resolveWikilinkId?.(segment.title);
+        if (!targetId) {
+          return (
+            <span key={index} className="wikilink-missing">
+              [[{segment.label}]] <small>沒有這張紙</small>
+            </span>
+          );
+        }
+        return (
+          <button
+            key={index}
+            type="button"
+            className="wikilink"
+            data-wikilink={segment.title}
+            onClick={() => onWikilink?.(segment.title)}
+          >
+            {segment.label}
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 
 function Mermaid({ chart }: { chart: string }) {
@@ -57,15 +99,25 @@ function Mermaid({ chart }: { chart: string }) {
 export function NoteBody({
   body,
   onToggleTask,
+  onWikilink,
+  resolveWikilinkId,
 }: {
   body: string;
   onToggleTask?: (line: number, done: boolean) => void;
+  onWikilink?: (title: string) => void;
+  resolveWikilinkId?: (title: string) => string | null;
 }) {
   const blocks = useMemo(() => segmentNote(body), [body]);
   return (
     <div className="note-body">
       {blocks.map((block, index) => (
-        <BlockView key={`${block.type}-${index}`} block={block} onToggleTask={onToggleTask} />
+        <BlockView
+          key={`${block.type}-${index}`}
+          block={block}
+          onToggleTask={onToggleTask}
+          onWikilink={onWikilink}
+          resolveWikilinkId={resolveWikilinkId}
+        />
       ))}
     </div>
   );
@@ -74,9 +126,13 @@ export function NoteBody({
 function BlockView({
   block,
   onToggleTask,
+  onWikilink,
+  resolveWikilinkId,
 }: {
   block: NoteBlock;
   onToggleTask?: (line: number, done: boolean) => void;
+  onWikilink?: (title: string) => void;
+  resolveWikilinkId?: (title: string) => string | null;
 }) {
   if (block.type === "mermaid") return <Mermaid chart={block.text} />;
   if (block.type === "task") {
@@ -91,5 +147,5 @@ function BlockView({
       </label>
     );
   }
-  return <Markdown source={block.text} />;
+  return <Markdown source={block.text} onWikilink={onWikilink} resolveWikilinkId={resolveWikilinkId} />;
 }

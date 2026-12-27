@@ -1,4 +1,4 @@
-import { COLUMNS, NOTE_TYPES, PAPERS, expandSlashLine, exportFilename, filterCommands, paperTilt, previewDelay, rankNoteSearch, serializeNoteFile, setTaskDone, windowSlice, type ColumnKey, type NoteKind, type PaperKey, type ReadStatus } from "@mynote/core";
+import { COLUMNS, NOTE_TYPES, PAPERS, expandSlashLine, exportFilename, filterCommands, noteIdForWikilinkTitle, paperTilt, previewDelay, rankNoteSearch, serializeNoteFile, setTaskDone, windowSlice, type ColumnKey, type NoteKind, type PaperKey, type ReadStatus } from "@mynote/core";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { api, downloadExport, downloadNoteFile, openSticky, type NoteDetail, type NotePatch, type NoteSummary, type OrbitaBrowseItem, type OrbitaBrowseMemory, type OrbitaBrowseMemoryItem, type OrbitaBrowseNote, type OrbitaBrowseProject, type OrbitaBrowseProjectItem, type OrbitaBrowseTicket, type OrbitaBrowseTicketItem } from "./api";
 import { useDraftSaver } from "./draft";
@@ -623,6 +623,7 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
               onChange={refresh}
               onDeleted={() => { refresh(); go("#/desk"); }}
               onError={setError}
+              onOpenNote={(noteId) => go(`#/write/${noteId}`)}
               showSendToOrbita={activeVault === "local"}
               focusBody={bodyFocusNoteId === writeId}
               onBodyFocusHandled={() => setBodyFocusNoteId(null)}
@@ -866,6 +867,7 @@ function WritePane({
   onChange,
   onDeleted,
   onError,
+  onOpenNote,
   showSendToOrbita,
   focusBody,
   onBodyFocusHandled,
@@ -877,6 +879,7 @@ function WritePane({
   onChange: () => void;
   onDeleted: () => void;
   onError: (message: string) => void;
+  onOpenNote: (noteId: string) => void;
   showSendToOrbita: boolean;
   focusBody?: boolean;
   onBodyFocusHandled?: () => void;
@@ -972,6 +975,18 @@ function WritePane({
     edit({ body: area.value.slice(0, lineStart) + expanded + area.value.slice(lineEnd) });
   }
 
+  const resolveWikilinkId = useCallback(
+    (title: string) => noteIdForWikilinkTitle(others, title, note?.id),
+    [others, note?.id],
+  );
+  const openWikilink = useCallback(
+    (title: string) => {
+      const targetId = noteIdForWikilinkTitle(others, title, note?.id);
+      if (targetId) onOpenNote(targetId);
+    },
+    [onOpenNote, others, note?.id],
+  );
+
   if (!note && draft.error) return <p className="loading">{draft.error}</p>;
   if (!note) return <p className="loading">正在把紙攤開…</p>;
 
@@ -1030,7 +1045,12 @@ function WritePane({
           ) : null}
           {showPreview ? (
             <div className="preview">
-              <NoteBody body={previewBody} onToggleTask={(line, done) => edit({ body: setTaskDone(note.body, line, done) })} />
+              <NoteBody
+                body={previewBody}
+                onToggleTask={(line, done) => edit({ body: setTaskDone(note.body, line, done) })}
+                onWikilink={openWikilink}
+                resolveWikilinkId={resolveWikilinkId}
+              />
             </div>
           ) : null}
         </div>
