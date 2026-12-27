@@ -1,4 +1,4 @@
-import { COLUMNS, NOTE_TYPES, PAPERS, expandSlashLine, exportFilename, filterCommands, paperTilt, previewDelay, serializeNoteFile, setTaskDone, windowSlice, type ColumnKey, type NoteKind, type PaperKey, type ReadStatus } from "@mynote/core";
+import { COLUMNS, NOTE_TYPES, PAPERS, expandSlashLine, exportFilename, filterCommands, paperTilt, previewDelay, rankNoteSearch, serializeNoteFile, setTaskDone, windowSlice, type ColumnKey, type NoteKind, type PaperKey, type ReadStatus } from "@mynote/core";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { api, downloadExport, downloadNoteFile, openSticky, type NoteDetail, type NotePatch, type NoteSummary, type OrbitaBrowseItem, type OrbitaBrowseMemory, type OrbitaBrowseMemoryItem, type OrbitaBrowseNote, type OrbitaBrowseProject, type OrbitaBrowseProjectItem, type OrbitaBrowseTicket, type OrbitaBrowseTicketItem } from "./api";
 import { useDraftSaver } from "./draft";
@@ -346,13 +346,14 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
     setNoteWindowStart(0);
   }, [query, tag, kindFilter, orbitaTypeFilter, archived, tick]);
 
+  const sidebarNotes = useMemo(() => rankNoteSearch(notes, query), [notes, query]);
   const visibleNotes = useMemo(
-    () => (activeVault === "orbita" ? notes : windowSlice(notes, noteWindowStart, NOTE_WINDOW_SIZE)),
-    [activeVault, notes, noteWindowStart],
+    () => (activeVault === "orbita" ? sidebarNotes : windowSlice(sidebarNotes, noteWindowStart, NOTE_WINDOW_SIZE)),
+    [activeVault, sidebarNotes, noteWindowStart],
   );
-  const noteWindowEnd = Math.min(noteWindowStart + NOTE_WINDOW_SIZE, notes.length);
+  const noteWindowEnd = Math.min(noteWindowStart + NOTE_WINDOW_SIZE, sidebarNotes.length);
   const canShiftNoteWindowBack = noteWindowStart > 0;
-  const canShiftNoteWindowForward = noteWindowEnd < notes.length;
+  const canShiftNoteWindowForward = noteWindowEnd < sidebarNotes.length;
 
   useEffect(() => {
     localStorage.setItem("mynote-mode", mode);
@@ -585,7 +586,7 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
                   較舊
                 </button>
                 <span>
-                  {notes.length === 0 ? "0" : `${noteWindowStart + 1}–${noteWindowEnd}`} / {notes.length}
+                  {sidebarNotes.length === 0 ? "0" : `${noteWindowStart + 1}–${noteWindowEnd}`} / {sidebarNotes.length}
                 </span>
                 <button
                   type="button"
