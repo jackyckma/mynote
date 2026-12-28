@@ -171,8 +171,7 @@ export type WikilinkSegment =
   | { kind: "text"; text: string }
   | { kind: "wikilink"; title: string; label: string };
 
-/** Split plain text into prose and `[[wikilink]]` spans (title before `#` or `|`). */
-export function splitWikilinks(text: string): WikilinkSegment[] {
+function splitWikilinksInPlain(text: string): WikilinkSegment[] {
   const segments: WikilinkSegment[] = [];
   let lastIndex = 0;
   for (const match of text.matchAll(WIKILINK_PATTERN)) {
@@ -184,6 +183,20 @@ export function splitWikilinks(text: string): WikilinkSegment[] {
     lastIndex = index + match[0].length;
   }
   if (lastIndex < text.length) segments.push({ kind: "text", text: text.slice(lastIndex) });
+  return segments;
+}
+
+/** Split plain text into prose and `[[wikilink]]` spans (title before `#` or `|`). Skips `inline code`. */
+export function splitWikilinks(text: string): WikilinkSegment[] {
+  const chunks = text.split(/(`[^`]*`)/g);
+  const segments: WikilinkSegment[] = [];
+  for (const chunk of chunks) {
+    if (chunk.startsWith("`") && chunk.endsWith("`")) {
+      segments.push({ kind: "text", text: chunk });
+      continue;
+    }
+  for (const segment of splitWikilinksInPlain(chunk)) segments.push(segment);
+  }
   return segments;
 }
 

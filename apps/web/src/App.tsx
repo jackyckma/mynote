@@ -1280,6 +1280,10 @@ function StickyNote({ id }: { id: string }) {
           <NoteBody
             body={note.body}
             onToggleTask={(line, done) => draft.edit({ body: setTaskDone(note.body, line, done) }, 400)}
+            onWikilink={(title) => {
+              const targetId = wikilinkIdFromSyncedLinks(note.links, title);
+              if (targetId) void openSticky(targetId, title);
+            }}
             resolveWikilinkId={(title) => wikilinkIdFromSyncedLinks(note.links, title)}
           />
         </div>

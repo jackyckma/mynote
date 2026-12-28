@@ -14,6 +14,15 @@ test("splitWikilinks splits prose around a wikilink", () => {
   ]);
 });
 
+test("splitWikilinks leaves wikilink syntax inside inline code as plain text", () => {
+  const segments = splitWikilinks("用 `[[第二張]]` 當範例。");
+  assert.equal(segments.some((segment) => segment.kind === "wikilink"), false);
+  assert.equal(
+    segments.map((segment) => (segment.kind === "text" ? segment.text : "")).join(""),
+    "用 `[[第二張]]` 當範例。",
+  );
+});
+
 test("splitWikilinks uses alias as label and strips block anchor from title", () => {
   assert.deepEqual(splitWikilinks("[[看板#欄]] 與 [[第二張|別名]]"), [
     { kind: "wikilink", title: "看板", label: "看板" },
