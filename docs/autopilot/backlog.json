@@ -743,7 +743,7 @@
       "deps": [
         "T-0616"
       ],
-      "status": "in_progress",
+      "status": "in_review",
       "flag": null,
       "retries": 1,
       "feedback": [
@@ -756,6 +756,11 @@
           "at": "2026-12-27T20:02:00.802Z",
           "by": "checker",
           "message": "PR #45 verify-all 綠，但不合併。便條預覽與 Orbita 只讀 NoteBody 未傳 resolveWikilinkId，既有 [[標題]] 被誤標「沒有這張紙」。書寫預覽用篩選後的 notes 解析標題，同一 vault 裡被側欄篩掉的同名筆記會點不開。退回 ready，retries=1。PR 保持開啟。"
+        },
+        {
+          "at": "2026-12-28T07:12:00.000Z",
+          "by": "maker",
+          "message": "PR https://github.com/jackyckma/mynote/pull/45 — 修正 vault 全庫解析、便條 synced links、未提供 resolver 時不誤標缺筆記"
         }
       ]
     },
