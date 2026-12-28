@@ -743,9 +743,9 @@
       "deps": [
         "T-0616"
       ],
-      "status": "in_review",
+      "status": "needs_human",
       "flag": null,
-      "retries": 2,
+      "retries": 3,
       "feedback": [
         {
           "at": "2026-12-27T19:08:00.000Z",
@@ -771,6 +771,11 @@
           "at": "2026-12-28T19:10:00.000Z",
           "by": "maker",
           "message": "PR https://github.com/jackyckma/mynote/pull/45 — inline 預覽不拆句、略過反引號內 [[]]、便條 wikilink 可 openSticky 開目標"
+        },
+        {
+          "at": "2026-12-28T20:08:00.000Z",
+          "by": "checker",
+          "message": "PR #45 verify-all 綠，但不合併。含真正 [[wikilink]] 的預覽改走 parseInline，標題 `# 保存步驟` 與清單 `- 清單裡連到 [[第二張]]` 變成字面文字。PR 與 main 在 backlog.json、locks.json 衝突。retries 已達預算，改 needs_human。PR 保持開啟。"
         }
       ]
     },
