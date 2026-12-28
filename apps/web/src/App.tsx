@@ -1,11 +1,18 @@
 import { COLUMNS, NOTE_TYPES, PAPERS, expandSlashLine, exportFilename, filterCommands, noteIdForWikilinkTitle, paperTilt, previewDelay, rankNoteSearch, serializeNoteFile, setTaskDone, windowSlice, type ColumnKey, type NoteKind, type PaperKey, type ReadStatus } from "@mynote/core";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
-import { api, downloadExport, downloadNoteFile, openSticky, type NoteDetail, type NotePatch, type NoteSummary, type OrbitaBrowseItem, type OrbitaBrowseMemory, type OrbitaBrowseMemoryItem, type OrbitaBrowseNote, type OrbitaBrowseProject, type OrbitaBrowseProjectItem, type OrbitaBrowseTicket, type OrbitaBrowseTicketItem } from "./api";
+import { api, downloadExport, downloadNoteFile, openSticky, type NoteDetail, type NoteLink, type NotePatch, type NoteSummary, type OrbitaBrowseItem, type OrbitaBrowseMemory, type OrbitaBrowseMemoryItem, type OrbitaBrowseNote, type OrbitaBrowseProject, type OrbitaBrowseProjectItem, type OrbitaBrowseTicket, type OrbitaBrowseTicketItem } from "./api";
 import { useDraftSaver } from "./draft";
 import { NoteBody } from "./rich";
 
 type View = "write" | "kanban" | "desk";
 type EditorMode = "source" | "preview" | "split";
+
+function wikilinkIdFromSyncedLinks(links: readonly NoteLink[], title: string): string | null {
+  for (const link of links) {
+    if (link.kind === "wikilink" && link.otherTitle === title) return link.toId;
+  }
+  return null;
+}
 
 function useHash(): string {
   const [hash, setHash] = useState(() => window.location.hash || "#/desk");
@@ -313,6 +320,7 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
   const [activeVault, setActiveVault] = useState<"local" | "orbita">("local");
   const [vaultListState, setVaultListState] = useState<"ready" | "error">("ready");
   const [bodyFocusNoteId, setBodyFocusNoteId] = useState<string | null>(null);
+  const [vaultNotes, setVaultNotes] = useState<NoteSummary[]>([]);
 
   const refresh = useCallback(() => setTick((value) => value + 1), []);
 
@@ -341,6 +349,13 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
     }, 180);
     return () => window.clearTimeout(handle);
   }, [query, tag, kindFilter, orbitaTypeFilter, archived, tick, activeVault]);
+
+  useEffect(() => {
+    void api
+      .notes({ archived: true })
+      .then((result) => setVaultNotes(result.notes))
+      .catch(() => setVaultNotes([]));
+  }, [tick, activeVault]);
 
   useEffect(() => {
     setNoteWindowStart(0);
@@ -618,6 +633,7 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
             <WritePane
               id={writeId}
               others={notes}
+              vaultNotes={vaultNotes}
               mode={mode}
               onMode={setMode}
               onChange={refresh}
@@ -862,6 +878,7 @@ function Empty({ onCreate }: { onCreate: () => void }) {
 function WritePane({
   id,
   others,
+  vaultNotes,
   mode,
   onMode,
   onChange,
@@ -874,6 +891,7 @@ function WritePane({
 }: {
   id: string;
   others: NoteSummary[];
+  vaultNotes: NoteSummary[];
   mode: EditorMode;
   onMode: (mode: EditorMode) => void;
   onChange: () => void;
@@ -976,15 +994,15 @@ function WritePane({
   }
 
   const resolveWikilinkId = useCallback(
-    (title: string) => noteIdForWikilinkTitle(others, title, note?.id),
-    [others, note?.id],
+    (title: string) => noteIdForWikilinkTitle(vaultNotes, title, note?.id),
+    [vaultNotes, note?.id],
   );
   const openWikilink = useCallback(
     (title: string) => {
-      const targetId = noteIdForWikilinkTitle(others, title, note?.id);
+      const targetId = noteIdForWikilinkTitle(vaultNotes, title, note?.id);
       if (targetId) onOpenNote(targetId);
     },
-    [onOpenNote, others, note?.id],
+    [onOpenNote, vaultNotes, note?.id],
   );
 
   if (!note && draft.error) return <p className="loading">{draft.error}</p>;
@@ -1259,7 +1277,11 @@ function StickyNote({ id }: { id: string }) {
         <textarea value={note.body} aria-label="便條內文" onChange={(event) => draft.edit({ body: event.target.value }, 400)} />
       ) : (
         <div onDoubleClick={() => setEditing(true)}>
-          <NoteBody body={note.body} onToggleTask={(line, done) => draft.edit({ body: setTaskDone(note.body, line, done) }, 400)} />
+          <NoteBody
+            body={note.body}
+            onToggleTask={(line, done) => draft.edit({ body: setTaskDone(note.body, line, done) }, 400)}
+            resolveWikilinkId={(title) => wikilinkIdFromSyncedLinks(note.links, title)}
+          />
         </div>
       )}
       <footer>

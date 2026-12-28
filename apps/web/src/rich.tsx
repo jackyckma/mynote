@@ -32,7 +32,10 @@ function Markdown({
           const chunk = renderMarkdownHtml(segment.text);
           return <span key={index} dangerouslySetInnerHTML={{ __html: chunk }} />;
         }
-        const targetId = resolveWikilinkId?.(segment.title);
+        if (!resolveWikilinkId) {
+          return <span key={index}>[[{segment.label}]]</span>;
+        }
+        const targetId = resolveWikilinkId(segment.title);
         if (!targetId) {
           return (
             <span key={index} className="wikilink-missing">
