@@ -743,7 +743,7 @@
       "deps": [
         "T-0616"
       ],
-      "status": "in_progress",
+      "status": "in_review",
       "flag": null,
       "retries": 2,
       "feedback": [
@@ -766,6 +766,11 @@
           "at": "2026-12-28T08:05:06.701Z",
           "by": "checker",
           "message": "PR #45 verify-all 綠，但不合併。預覽把雙方括號前後的 Markdown 切開，同一句被拆成多行，種子筆記 `[[第二張]]` 的反引號也露在外面。便條預覽的 data-wikilink 按鈕點了不會打開目標。書寫預覽可點開同名筆記，側欄篩掉目標後仍打得開。退回 ready，retries=2。PR 保持開啟。"
+        },
+        {
+          "at": "2026-12-28T19:10:00.000Z",
+          "by": "maker",
+          "message": "PR https://github.com/jackyckma/mynote/pull/45 — inline 預覽不拆句、略過反引號內 [[]]、便條 wikilink 可 openSticky 開目標"
         }
       ]
     },

@@ -4,8 +4,8 @@
     "T-0617": {
       "by": "maker",
       "since": "2026-12-28T19:05:00.000Z",
-      "branch": null,
-      "pr": null
+      "branch": "cursor/T-0617-wikilink-preview",
+      "pr": "https://github.com/jackyckma/mynote/pull/45"
     }
   }
 }
