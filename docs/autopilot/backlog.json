@@ -798,7 +798,7 @@
       "deps": [
         "T-0616"
       ],
-      "status": "in_progress",
+      "status": "in_review",
       "flag": null,
       "retries": 0,
       "feedback": [
@@ -806,6 +806,11 @@
           "at": "2026-12-29T07:10:00.000Z",
           "by": "maker",
           "message": "REPLAN：書寫頁視窗高度與 T-0617 雙方括號無關；T-0617 為 needs_human 時改依賴 T-0616，讓 E-06 尾端可並行。"
+        },
+        {
+          "at": "2026-12-29T19:10:00.000Z",
+          "by": "maker",
+          "message": "PR #47: data-stage-lock + min-width 901px viewport lock; sidebar/main-pane scroll independently."
         }
       ]
     },
