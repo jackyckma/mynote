@@ -2,7 +2,7 @@ import { segmentNote, type NoteBlock } from "@mynote/core";
 import DOMPurify from "dompurify";
 import { marked } from "marked";
 import { useEffect, useMemo, useRef, type MouseEvent } from "react";
-import { renderNoteMarkdown } from "./note-markdown";
+import { renderNoteMarkdown, renderTaskWikilinkHtml } from "./note-markdown";
 
 marked.setOptions({ gfm: true, breaks: true });
 
@@ -22,16 +22,18 @@ function Markdown({
     return DOMPurify.sanitize(parsed);
   }, [source, onWikilink, resolveWikilinkId]);
   if (!source.trim()) return null;
-  const onClick = (event: MouseEvent<HTMLDivElement>) => {
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-    const button = target.closest("[data-wikilink]");
-    const title = button?.getAttribute("data-wikilink");
-    if (!title) return;
-    event.preventDefault();
-    onWikilink?.(title);
-  };
-  return <div className="md" onClick={onClick} dangerouslySetInnerHTML={{ __html: html }} />;
+  return <div className="md" onClick={(event) => openWikilinkFromEvent(event, onWikilink)} dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+function openWikilinkFromEvent(event: MouseEvent<HTMLElement>, onWikilink?: (title: string) => void): void {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  const button = target.closest("[data-wikilink]");
+  const title = button?.getAttribute("data-wikilink");
+  if (!title) return;
+  event.preventDefault();
+  event.stopPropagation();
+  onWikilink?.(title);
 }
 
 function Mermaid({ chart }: { chart: string }) {
@@ -115,15 +117,49 @@ function BlockView({
   if (block.type === "mermaid") return <Mermaid chart={block.text} />;
   if (block.type === "task") {
     return (
-      <label className="task-row">
-        <input
-          type="checkbox"
-          checked={block.done}
-          onChange={(event) => onToggleTask?.(block.line, event.target.checked)}
-        />
-        <span className={block.done ? "is-done" : ""}>{block.text || "未寫的事項"}</span>
-      </label>
+      <TaskRow
+        block={block}
+        onToggleTask={onToggleTask}
+        onWikilink={onWikilink}
+        resolveWikilinkId={resolveWikilinkId}
+      />
     );
   }
   return <Markdown source={block.text} onWikilink={onWikilink} resolveWikilinkId={resolveWikilinkId} />;
+}
+
+function TaskRow({
+  block,
+  onToggleTask,
+  onWikilink,
+  resolveWikilinkId,
+}: {
+  block: Extract<NoteBlock, { type: "task" }>;
+  onToggleTask?: (line: number, done: boolean) => void;
+  onWikilink?: (title: string) => void;
+  resolveWikilinkId?: (title: string) => string | null;
+}) {
+  const html = useMemo(() => {
+    if (!block.text) return "";
+    if (!resolveWikilinkId && !onWikilink) return "";
+    return DOMPurify.sanitize(renderTaskWikilinkHtml(block.text, resolveWikilinkId));
+  }, [block.text, onWikilink, resolveWikilinkId]);
+  return (
+    <label className="task-row">
+      <input
+        type="checkbox"
+        checked={block.done}
+        onChange={(event) => onToggleTask?.(block.line, event.target.checked)}
+      />
+      {html ? (
+        <span
+          className={block.done ? "is-done" : ""}
+          onClick={(event) => openWikilinkFromEvent(event, onWikilink)}
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
+      ) : (
+        <span className={block.done ? "is-done" : ""}>{block.text || "未寫的事項"}</span>
+      )}
+    </label>
+  );
 }

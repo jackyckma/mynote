@@ -1,4 +1,4 @@
-import { escapeHtml, wikilinkPreviewMarkup } from "@mynote/core";
+import { escapeHtml, splitWikilinks, wikilinkPreviewMarkup } from "@mynote/core";
 import { Marked } from "marked";
 
 const WIKILINK_TOKEN = "wikilink";
@@ -36,6 +36,21 @@ export function renderNoteMarkdown(
     ],
   });
   return marked.parse(source, { async: false }) as string;
+}
+
+/** Task lines stay plain text except `[[wikilinks]]`, matching the previous task renderer. */
+export function renderTaskWikilinkHtml(
+  text: string,
+  resolveWikilinkId?: (title: string) => string | null,
+): string {
+  const resolve = typeof resolveWikilinkId === "function";
+  return splitWikilinks(text)
+    .map((segment) => {
+      if (segment.kind === "text") return escapeHtml(segment.text);
+      const targetId = resolve ? resolveWikilinkId(segment.title) : null;
+      return wikilinkPreviewMarkup(segment.title, segment.label, targetId, resolve);
+    })
+    .join("");
 }
 
 export { escapeHtml };

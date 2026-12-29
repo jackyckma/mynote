@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { renderNoteMarkdown } from "../src/note-markdown.ts";
+import { renderNoteMarkdown, renderTaskWikilinkHtml } from "../src/note-markdown.ts";
 
 const vault: Record<string, string> = { 第二張: "note-2", 保存步驟: "note-steps" };
 
@@ -48,4 +48,18 @@ test("preview escapes hostile wikilink text", () => {
   assert.doesNotMatch(html, /<img/i);
   assert.match(html, /&lt;img/);
   assert.match(html, /data-wikilink="/);
+});
+
+test("task text renders a resolved wikilink as a clickable button", () => {
+  const html = renderTaskWikilinkHtml("見 [[第二張]]", resolve);
+  assert.match(html, /<button[^>]*data-wikilink="第二張"[^>]*>第二張<\/button>/);
+  assert.match(html, /^見 /);
+});
+
+test("task text keeps unresolved wikilinks safe and marked missing", () => {
+  const html = renderTaskWikilinkHtml('見 [["><img src=x onerror=alert(1)>]]', resolve);
+  assert.match(html, /wikilink-missing/);
+  assert.match(html, /沒有這張紙/);
+  assert.doesNotMatch(html, /<img/i);
+  assert.doesNotMatch(html, /<button/);
 });
