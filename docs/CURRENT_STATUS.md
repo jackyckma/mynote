@@ -1,6 +1,6 @@
 # Current status
 
-**Last updated:** 2026-12-18
+**Last updated:** 2026-12-29
 
 ## Summary
 
@@ -8,7 +8,7 @@ MyNote 已有可運作的網頁、SQLite、CLI / API、stdio MCP，以及 Tauri 
 
 ## What works
 
-- 書寫：Markdown 來源、預覽、並排；Mermaid；可勾選的待辦。
+- 書寫：Markdown 來源、預覽、並排；Mermaid；可勾選的待辦。預覽把 `[[標題]]` 畫成可點連結，打開同一 vault 裡標題相同的筆記。
 - 看板：收件 / 現在 / 之後 / 完成，拖曳換欄。
 - 桌面：紙片可拖位置。瀏覽器以彈出視窗當便條。Tauri 的 `open_sticky` 會開無邊框、置頂小窗。
 - 資料：標籤、手動連結、`[[標題]]` 連結、封存、紙色、匯出 zip / 匯入 Markdown。

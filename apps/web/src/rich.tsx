@@ -1,17 +1,37 @@
 import { segmentNote, type NoteBlock } from "@mynote/core";
 import DOMPurify from "dompurify";
 import { marked } from "marked";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type MouseEvent } from "react";
+import { renderNoteMarkdown } from "./note-markdown";
 
 marked.setOptions({ gfm: true, breaks: true });
 
-function Markdown({ source }: { source: string }) {
+function Markdown({
+  source,
+  onWikilink,
+  resolveWikilinkId,
+}: {
+  source: string;
+  onWikilink?: (title: string) => void;
+  resolveWikilinkId?: (title: string) => string | null;
+}) {
   const html = useMemo(() => {
-    const parsed = marked.parse(source, { async: false }) as string;
+    const parsed = resolveWikilinkId || onWikilink
+      ? renderNoteMarkdown(source, resolveWikilinkId)
+      : (marked.parse(source, { async: false }) as string);
     return DOMPurify.sanitize(parsed);
-  }, [source]);
+  }, [source, onWikilink, resolveWikilinkId]);
   if (!source.trim()) return null;
-  return <div className="md" dangerouslySetInnerHTML={{ __html: html }} />;
+  const onClick = (event: MouseEvent<HTMLDivElement>) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const button = target.closest("[data-wikilink]");
+    const title = button?.getAttribute("data-wikilink");
+    if (!title) return;
+    event.preventDefault();
+    onWikilink?.(title);
+  };
+  return <div className="md" onClick={onClick} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 function Mermaid({ chart }: { chart: string }) {
@@ -57,15 +77,25 @@ function Mermaid({ chart }: { chart: string }) {
 export function NoteBody({
   body,
   onToggleTask,
+  onWikilink,
+  resolveWikilinkId,
 }: {
   body: string;
   onToggleTask?: (line: number, done: boolean) => void;
+  onWikilink?: (title: string) => void;
+  resolveWikilinkId?: (title: string) => string | null;
 }) {
   const blocks = useMemo(() => segmentNote(body), [body]);
   return (
     <div className="note-body">
       {blocks.map((block, index) => (
-        <BlockView key={`${block.type}-${index}`} block={block} onToggleTask={onToggleTask} />
+        <BlockView
+          key={`${block.type}-${index}`}
+          block={block}
+          onToggleTask={onToggleTask}
+          onWikilink={onWikilink}
+          resolveWikilinkId={resolveWikilinkId}
+        />
       ))}
     </div>
   );
@@ -74,9 +104,13 @@ export function NoteBody({
 function BlockView({
   block,
   onToggleTask,
+  onWikilink,
+  resolveWikilinkId,
 }: {
   block: NoteBlock;
   onToggleTask?: (line: number, done: boolean) => void;
+  onWikilink?: (title: string) => void;
+  resolveWikilinkId?: (title: string) => string | null;
 }) {
   if (block.type === "mermaid") return <Mermaid chart={block.text} />;
   if (block.type === "task") {
@@ -91,5 +125,5 @@ function BlockView({
       </label>
     );
   }
-  return <Markdown source={block.text} />;
+  return <Markdown source={block.text} onWikilink={onWikilink} resolveWikilinkId={resolveWikilinkId} />;
 }
