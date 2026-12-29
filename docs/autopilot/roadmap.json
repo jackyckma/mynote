@@ -137,7 +137,7 @@
       "id": "E-08",
       "title": "Orbita 窗口（Goal 1）",
       "goal": "MyNote 是看 Orbita 檔案系統的窗口。兩個 vault 都留著。優先讓網頁與手機網頁好用：貼上文章成為 Orbita 知識；依類別瀏覽 Orbita 文件；查看知識、報告、票券、計畫、專案與記憶。金鑰只在伺服器。AI 不得默默改寫。Orbita 確認寫入之前不刪本機副本。",
-      "status": "approved",
+      "status": "done",
       "phase": "orbita-window",
       "decomposes_into": [
         "T-0801",

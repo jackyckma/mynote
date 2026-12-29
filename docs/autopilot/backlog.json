@@ -791,12 +791,18 @@
         "./scripts/agent-verify.sh"
       ],
       "deps": [
-        "T-0617"
+        "T-0616"
       ],
       "status": "ready",
       "flag": null,
       "retries": 0,
-      "feedback": []
+      "feedback": [
+        {
+          "at": "2026-12-29T07:10:00.000Z",
+          "by": "maker",
+          "message": "REPLAN：書寫頁視窗高度與 T-0617 雙方括號無關；T-0617 為 needs_human 時改依賴 T-0616，讓 E-06 尾端可並行。"
+        }
+      ]
     },
     {
       "id": "T-0619",
@@ -849,12 +855,18 @@
         "./scripts/agent-verify.sh"
       ],
       "deps": [
-        "T-0620"
+        "T-0807"
       ],
       "status": "ready",
       "flag": null,
       "retries": 0,
-      "feedback": []
+      "feedback": [
+        {
+          "at": "2026-12-29T07:10:00.000Z",
+          "by": "maker",
+          "message": "REPLAN：註解更新只依賴 E-08 收尾（T-0807），不等待 T-0620 頂欄對比鏈，避免 T-0617 needs_human 卡住整條 E-07。"
+        }
+      ]
     },
     {
       "id": "T-0501",
