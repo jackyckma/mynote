@@ -743,7 +743,7 @@
       "deps": [
         "T-0616"
       ],
-      "status": "needs_human",
+      "status": "done",
       "flag": null,
       "retries": 3,
       "feedback": [
@@ -776,6 +776,11 @@
           "at": "2026-12-28T20:08:00.000Z",
           "by": "checker",
           "message": "PR #45 verify-all 綠，但不合併。含真正 [[wikilink]] 的預覽改走 parseInline，標題 `# 保存步驟` 與清單 `- 清單裡連到 [[第二張]]` 變成字面文字。PR 與 main 在 backlog.json、locks.json 衝突。retries 已達預算，改 needs_human。PR 保持開啟。"
+        },
+        {
+          "at": "2026-12-29T08:27:41.000Z",
+          "by": "checker",
+          "message": "PR #46 merged after verify-all green."
         }
       ]
     },
