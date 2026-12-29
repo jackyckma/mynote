@@ -121,6 +121,26 @@ a:focus-visible {
 }
 .sidebar, .main-pane { position: relative; z-index: 1; }
 .sidebar, .main-pane { min-height: 0; overflow: auto; }
+
+@media (min-width: 901px) {
+  .app[data-stage-lock] {
+    height: 100vh;
+    max-height: 100vh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .app[data-stage-lock] .stage {
+    flex: 1;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+  }
+  .app[data-stage-lock] .sidebar,
+  .app[data-stage-lock] .main-pane {
+    min-height: 0;
+    overflow: auto;
+  }
+}
 .sidebar {
   padding: 16px 12px 20px;
   background: rgba(92, 64, 43, 0.08);
