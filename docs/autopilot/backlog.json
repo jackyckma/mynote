@@ -798,7 +798,7 @@
       "deps": [
         "T-0616"
       ],
-      "status": "in_review",
+      "status": "done",
       "flag": null,
       "retries": 0,
       "feedback": [
@@ -811,6 +811,11 @@
           "at": "2026-12-29T19:10:00.000Z",
           "by": "maker",
           "message": "PR #47: data-stage-lock + min-width 901px viewport lock; sidebar/main-pane scroll independently."
+        },
+        {
+          "at": "2026-12-29T20:06:05.000Z",
+          "by": "checker",
+          "message": "PR #47 merged after verify-all green."
         }
       ]
     },
