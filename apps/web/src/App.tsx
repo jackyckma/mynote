@@ -428,7 +428,7 @@ function DeskShell({ view, selectedId }: { view: View; selectedId?: string }) {
   };
 
   return (
-    <div className="app" data-drawer={drawerOpen ? "open" : "closed"}>
+    <div className="app" data-drawer={drawerOpen ? "open" : "closed"} data-stage-lock>
       <header className="topbar">
         <button type="button" className="sidebar-toggle touch-target" data-sidebar-toggle aria-expanded={drawerOpen} aria-label="打開筆記列表" onClick={() => setDrawerOpen((open) => !open)}>
           列表
