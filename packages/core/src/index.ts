@@ -156,14 +156,88 @@ export function setTaskDone(markdown: string, line: number, done: boolean): stri
   return lines.join("\n");
 }
 
+const WIKILINK_PATTERN = /\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|([^\]]+))?\]\]/g;
+
 export function extractWikilinks(markdown: string): string[] {
   const found: string[] = [];
-  const pattern = /\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|[^\]]+)?\]\]/g;
-  for (const match of markdown.matchAll(pattern)) {
+  for (const match of markdown.matchAll(WIKILINK_PATTERN)) {
     const title = match[1].trim();
     if (title && !found.includes(title)) found.push(title);
   }
   return found;
+}
+
+export type WikilinkSegment =
+  | { kind: "text"; text: string }
+  | { kind: "wikilink"; title: string; label: string };
+
+function splitWikilinksInPlain(text: string): WikilinkSegment[] {
+  const segments: WikilinkSegment[] = [];
+  let lastIndex = 0;
+  for (const match of text.matchAll(WIKILINK_PATTERN)) {
+    const index = match.index ?? 0;
+    if (index > lastIndex) segments.push({ kind: "text", text: text.slice(lastIndex, index) });
+    const title = match[1].trim();
+    const alias = match[2]?.trim();
+    if (title) segments.push({ kind: "wikilink", title, label: alias || title });
+    else segments.push({ kind: "text", text: match[0] });
+    lastIndex = index + match[0].length;
+  }
+  if (lastIndex < text.length) segments.push({ kind: "text", text: text.slice(lastIndex) });
+  return segments;
+}
+
+/** Split prose into text and `[[wikilink]]` spans. Leaves `inline code` and fenced blocks untouched. */
+export function splitWikilinks(text: string): WikilinkSegment[] {
+  const chunks = text.split(/(```[\s\S]*?```|`[^`]*`)/g);
+  const segments: WikilinkSegment[] = [];
+  for (const chunk of chunks) {
+    if (!chunk) continue;
+    if ((chunk.startsWith("```") && chunk.endsWith("```")) || (chunk.startsWith("`") && chunk.endsWith("`"))) {
+      segments.push({ kind: "text", text: chunk });
+      continue;
+    }
+    for (const segment of splitWikilinksInPlain(chunk)) segments.push(segment);
+  }
+  return segments;
+}
+
+/** Same title resolution as wikilink sync: newest note with that title, optionally excluding the source. */
+export function noteIdForWikilinkTitle<T extends { id: string; title: string; updatedAt: string }>(
+  notes: readonly T[],
+  title: string,
+  fromNoteId?: string,
+): string | null {
+  let best: T | null = null;
+  for (const note of notes) {
+    if (note.title !== title) continue;
+    if (fromNoteId && note.id === fromNoteId) continue;
+    if (!best || note.updatedAt > best.updatedAt) best = note;
+  }
+  return best?.id ?? null;
+}
+
+export function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+/** Safe preview HTML for one wikilink. `resolve` is false when the surface has no vault lookup. */
+export function wikilinkPreviewMarkup(
+  title: string,
+  label: string,
+  targetId: string | null,
+  resolve: boolean,
+): string {
+  if (!resolve) return escapeHtml(`[[${label}]]`);
+  if (!targetId) {
+    return `<span class="wikilink-missing">[[${escapeHtml(label)}]] <small>沒有這張紙</small></span>`;
+  }
+  return `<button type="button" class="wikilink" data-wikilink="${escapeHtml(title)}">${escapeHtml(label)}</button>`;
 }
 
 export type NoteBlock =

@@ -254,6 +254,21 @@ a:focus-visible {
 .md pre, .md code { font-family: "Fragment Mono", monospace; }
 .md pre { background: rgba(44, 33, 24, 0.06); padding: 10px 12px; border-radius: 10px; overflow: auto; }
 .md a { color: #8d3b45; }
+.md button.wikilink,
+.task-row button.wikilink {
+  display: inline;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: #8d3b45;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.md .wikilink-missing,
+.task-row .wikilink-missing { color: inherit; }
+.md .wikilink-missing small,
+.task-row .wikilink-missing small { color: #5c6b7a; }
 .task-row { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; }
 .task-row .is-done { text-decoration: line-through; color: #6a5646; }
 .mermaid-sheet { margin: 12px 0 20px; padding: 8px; overflow: auto; }

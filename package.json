@@ -17,7 +17,7 @@
     "mynote": "node --experimental-strip-types apps/server/src/cli.ts",
     "build": "npm run build -w @mynote/web",
     "typecheck": "tsc -p packages/core --noEmit && tsc -p apps/server --noEmit && tsc -p apps/web --noEmit",
-    "test": "node --experimental-strip-types --test --test-reporter spec packages/core/test/*.test.ts apps/server/test/*.test.ts",
+    "test": "node --experimental-strip-types --test --test-reporter spec packages/core/test/*.test.ts apps/server/test/*.test.ts apps/web/test/*.test.ts",
     "desktop:dev": "npm run tauri --prefix apps/desktop -- dev"
   },
   "devDependencies": {

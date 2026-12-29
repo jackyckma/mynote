@@ -1,4 +1,4 @@
-import { COLUMNS, NOTE_TYPES, PAPERS, expandSlashLine, exportFilename, filterCommands, paperTilt, previewDelay, rankNoteSearch, serializeNoteFile, setTaskDone, windowSlice, type ColumnKey, type NoteKind, type PaperKey, type ReadStatus } from "@mynote/core";
+import { COLUMNS, NOTE_TYPES, PAPERS, expandSlashLine, exportFilename, filterCommands, noteIdForWikilinkTitle, paperTilt, previewDelay, rankNoteSearch, serializeNoteFile, setTaskDone, windowSlice, type ColumnKey, type NoteKind, type PaperKey, type ReadStatus } from "@mynote/core";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { api, downloadExport, downloadNoteFile, openSticky, type NoteDetail, type NotePatch, type NoteSummary, type OrbitaBrowseItem, type OrbitaBrowseMemory, type OrbitaBrowseMemoryItem, type OrbitaBrowseNote, type OrbitaBrowseProject, type OrbitaBrowseProjectItem, type OrbitaBrowseTicket, type OrbitaBrowseTicketItem } from "./api";
 import { useDraftSaver } from "./draft";
@@ -887,6 +887,40 @@ function WritePane({
   const draft = useDraftSaver(id, onChange);
   const note = draft.note;
   const status = draft.status;
+  const [vaultNotes, setVaultNotes] = useState<NoteSummary[]>([]);
+  const [vaultReady, setVaultReady] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    setVaultReady(false);
+    void api
+      .notes({ archived: true })
+      .then((result) => {
+        if (cancelled) return;
+        setVaultNotes(result.notes);
+        setVaultReady(true);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setVaultNotes([]);
+        setVaultReady(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id, note?.updatedAt]);
+
+  const resolveWikilinkId = useCallback(
+    (title: string) => noteIdForWikilinkTitle(vaultNotes, title, note?.id),
+    [vaultNotes, note?.id],
+  );
+  const openWikilink = useCallback(
+    (title: string) => {
+      const targetId = noteIdForWikilinkTitle(vaultNotes, title, note?.id);
+      if (targetId) go(`#/write/${targetId}`);
+    },
+    [vaultNotes, note?.id],
+  );
 
   async function changeMeta(work: () => Promise<NoteDetail>): Promise<boolean> {
     try {
@@ -1030,7 +1064,12 @@ function WritePane({
           ) : null}
           {showPreview ? (
             <div className="preview">
-              <NoteBody body={previewBody} onToggleTask={(line, done) => edit({ body: setTaskDone(note.body, line, done) })} />
+              <NoteBody
+                body={previewBody}
+                onToggleTask={(line, done) => edit({ body: setTaskDone(note.body, line, done) })}
+                onWikilink={openWikilink}
+                resolveWikilinkId={vaultReady ? resolveWikilinkId : undefined}
+              />
             </div>
           ) : null}
         </div>
@@ -1211,6 +1250,28 @@ function StickyNote({ id }: { id: string }) {
   const [editing, setEditing] = useState(false);
   const draft = useDraftSaver(id);
   const note = draft.note;
+  const [vaultNotes, setVaultNotes] = useState<NoteSummary[]>([]);
+  const [vaultReady, setVaultReady] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    setVaultReady(false);
+    void api
+      .notes({ archived: true })
+      .then((result) => {
+        if (cancelled) return;
+        setVaultNotes(result.notes);
+        setVaultReady(true);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setVaultNotes([]);
+        setVaultReady(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id, note?.updatedAt]);
   useEffect(() => {
     document.body.classList.add("is-sticky");
     return () => document.body.classList.remove("is-sticky");
@@ -1239,7 +1300,15 @@ function StickyNote({ id }: { id: string }) {
         <textarea value={note.body} aria-label="便條內文" onChange={(event) => draft.edit({ body: event.target.value }, 400)} />
       ) : (
         <div onDoubleClick={() => setEditing(true)}>
-          <NoteBody body={note.body} onToggleTask={(line, done) => draft.edit({ body: setTaskDone(note.body, line, done) }, 400)} />
+          <NoteBody
+            body={note.body}
+            onToggleTask={(line, done) => draft.edit({ body: setTaskDone(note.body, line, done) }, 400)}
+            onWikilink={(title) => {
+              const targetId = noteIdForWikilinkTitle(vaultNotes, title, note.id);
+              if (targetId) void openSticky(targetId, title);
+            }}
+            resolveWikilinkId={vaultReady ? (title) => noteIdForWikilinkTitle(vaultNotes, title, note.id) : undefined}
+          />
         </div>
       )}
       <footer>
