@@ -834,10 +834,16 @@
       "deps": [
         "T-0618"
       ],
-      "status": "in_progress",
+      "status": "in_review",
       "flag": null,
       "retries": 0,
-      "feedback": []
+      "feedback": [
+        {
+          "at": "2026-12-30T07:04:00.000Z",
+          "by": "maker",
+          "message": "PR #48: Orbita send in .sheet-toolbar; failure status aria-live for 本機 copy."
+        }
+      ]
     },
     {
       "id": "T-0620",

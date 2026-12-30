@@ -4,8 +4,8 @@
     "T-0619": {
       "by": "maker",
       "since": "2026-12-30T07:02:30.000Z",
-      "branch": null,
-      "pr": null
+      "branch": "cursor/T-0619-orbita-sheet-toolbar",
+      "pr": "https://github.com/jackyckma/mynote/pull/48"
     }
   }
 }
