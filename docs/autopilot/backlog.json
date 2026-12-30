@@ -834,7 +834,7 @@
       "deps": [
         "T-0618"
       ],
-      "status": "in_review",
+      "status": "done",
       "flag": null,
       "retries": 0,
       "feedback": [
@@ -842,6 +842,11 @@
           "at": "2026-12-30T07:04:00.000Z",
           "by": "maker",
           "message": "PR #48: Orbita send in .sheet-toolbar; failure status aria-live for 本機 copy."
+        },
+        {
+          "at": "2026-12-30T08:08:00.000Z",
+          "by": "checker",
+          "message": "PR #48 merged after verify-all green."
         }
       ]
     },
