@@ -1044,7 +1044,11 @@ function WritePane({
               >
                 送到 Orbita
               </button>
-              {orbitaSendStatus ? <span data-send-orbita-status>{orbitaSendStatus}</span> : null}
+              {orbitaSendStatus ? (
+                <span data-send-orbita-status role="status" aria-live="polite">
+                  {orbitaSendStatus}
+                </span>
+              ) : null}
             </span>
           ) : null}
         </div>
