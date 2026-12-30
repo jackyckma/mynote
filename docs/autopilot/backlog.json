@@ -863,7 +863,7 @@
       "deps": [
         "T-0619"
       ],
-      "status": "in_review",
+      "status": "done",
       "flag": null,
       "retries": 0,
       "feedback": [
@@ -871,6 +871,11 @@
           "at": "2026-12-30T19:08:00.000Z",
           "by": "maker",
           "message": "PR #49: topbar paper-toned bar + ink #2c2118; keep-embossed-paper comment; stage botanicals unchanged."
+        },
+        {
+          "at": "2026-12-30T20:16:00.000Z",
+          "by": "checker",
+          "message": "PR #49 merged after verify-all green."
         }
       ]
     },
