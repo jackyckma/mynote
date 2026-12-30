@@ -47,12 +47,16 @@ a:focus-visible {
 
 .app { min-height: 100vh; display: flex; flex-direction: column; }
 
+/* keep-embossed-paper: stage botanicals and paper grain stay; only topbar ink/contrast tuned per ux-audit-2026-12 */
 .topbar {
   display: flex;
   align-items: center;
   gap: 22px;
   padding: 16px 22px 10px;
-  color: #f8f1e8;
+  color: #2c2118;
+  background: linear-gradient(180deg, rgba(255, 250, 244, 0.94), rgba(239, 226, 210, 0.9));
+  border-bottom: 1px solid rgba(58, 32, 16, 0.14);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 .wordmark {
   font-family: Fraunces, Palatino, "Songti TC", serif;
@@ -60,6 +64,7 @@ a:focus-visible {
   font-weight: 560;
   letter-spacing: -0.04em;
   line-height: 0.9;
+  color: #2c2118;
 }
 .wordmark small {
   display: block;
@@ -68,17 +73,17 @@ a:focus-visible {
   font-size: 11px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  opacity: 0.72;
+  color: #4a3828;
 }
 .view-switch, .top-actions, .mode-switch { display: flex; gap: 6px; }
 .topbar button, .mode-switch button, .tag-row button, .meta button, .modal button, .empty-sheet button {
-  border: 1px solid rgba(255, 248, 240, 0.28);
-  background: rgba(68, 42, 28, 0.28);
-  color: #f8f1e8;
+  border: 1px solid rgba(58, 32, 16, 0.22);
+  background: rgba(255, 248, 240, 0.78);
+  color: #2c2118;
   border-radius: 999px;
   padding: 7px 12px;
 }
-.topbar button.is-on, .tag-row button.is-on { background: #f4e2cf; color: #3a291c; }
+.topbar button.is-on, .tag-row button.is-on { background: #f4e2cf; color: #3a291c; border-color: rgba(58, 32, 16, 0.28); }
 .top-actions { margin-left: auto; }
 
 .banner {
