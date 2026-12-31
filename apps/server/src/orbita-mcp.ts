@@ -2,7 +2,6 @@
  * Orbita MCP response shapes (jackyckma/orbita lane-mcp / lane-memory).
  * See docs/ux-audit-2026-12.md §「Orbita 現況與仍缺的契約」.
  *
- * Upstream already exposes; MyNote's ORBITA_NOTE_TOOLS only wires a subset today:
  * - note_list → { notes: [{ id, title, updated_at, frontmatter? }], next_cursor? }
  *   Optional filters: type, kind, project, read_status, status, updated_since;
  *   limit (default 50, max 200), cursor, include_frontmatter. Sorted updated_at then id.
@@ -10,14 +9,22 @@
  * - note_get → { id, client_id, title, body, frontmatter, created_at, updated_at }
  * - note_search → { notes: [{ id, title, body, updated_at }], retrieval, embedding }
  *   query + top_k (max 20) only; not a paginated list API yet.
- * - note_put → ack { id, title, updated_at } (body/frontmatter not echoed on success)
+ * - note_put → { id, title, updated_at } (success ack does not echo body or frontmatter)
  * - note_link → { from_id, to_id, rel, created_at }
- * Also on the hub, not yet called from MyNote: note_links, note_neighbors,
- * ticket_list, ticket_get, project_list, project_get, memory_list, memory_get,
- * assist_complete.
+ * - ticket_list → { tickets: [{ id, title, status }], next_cursor? }
+ * - ticket_get → ticket fields including title, status; may include body or description
+ * - project_list → { projects: [{ slug, name, tier?, status? }] }
+ * - project_get → slug, name, body or summary fields
+ * - memory_list → { memories: [{ key, updated_at }] }
+ * - memory_get → key, body (markdown text)
  *
- * Upstream limitations (not missing tools): note_put rejects empty body and replaces
- * the whole frontmatter blob unless a future merge flag exists.
+ * OrbitaMcpClient calls the note, ticket, project, and memory tools above when the
+ * matching scopes are enabled (ORBITA_NOTE_TOOLS, ORBITA_TICKET_TOOLS,
+ * ORBITA_PROJECT_TOOLS, ORBITA_MEMORY_TOOLS). Hub tools not wired here yet:
+ * note_links, note_neighbors, assist_complete.
+ *
+ * Upstream behavior (not missing tool names): note_put rejects empty body and replaces
+ * the whole frontmatter blob unless a future merge flag exists; note_search top_k max 20.
  *
  * Contract names MyNote still needs upstream before dropping get-after-put / 501 stubs:
  * - note_delete — hard-delete by id
