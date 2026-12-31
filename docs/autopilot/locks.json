@@ -4,8 +4,8 @@
     "T-0621": {
       "by": "maker",
       "since": "2026-12-31T19:06:00.000Z",
-      "branch": null,
-      "pr": null
+      "branch": "cursor/T-0621-orbita-mcp-comments",
+      "pr": 50
     }
   }
 }

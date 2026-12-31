@@ -894,7 +894,7 @@
       "deps": [
         "T-0807"
       ],
-      "status": "in_progress",
+      "status": "in_review",
       "flag": null,
       "retries": 1,
       "feedback": [
@@ -912,6 +912,11 @@
           "at": "2026-12-31T08:05:48.000Z",
           "by": "checker",
           "message": "PR #50 verify-all 綠，但不合併。檔頭寫 ticket_list、ticket_get、project_list、project_get、memory_list、memory_get 尚未被 MyNote 呼叫，同一檔案已呼叫這些工具，且刪掉原本正確的回傳形狀註解。退回 ready，retries=1。PR 保持開啟。"
+        },
+        {
+          "at": "2026-12-31T19:10:00.000Z",
+          "by": "maker",
+          "message": "PR #50 修正：保留 ticket/project/memory 回傳形狀註解；說明 MyNote 已呼叫；仍缺契約列 note_delete、note_facets、note_graph 等。acceptance + agent-verify 綠。"
         }
       ]
     },
