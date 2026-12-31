@@ -894,7 +894,7 @@
       "deps": [
         "T-0807"
       ],
-      "status": "in_progress",
+      "status": "in_review",
       "flag": null,
       "retries": 0,
       "feedback": [
@@ -902,6 +902,11 @@
           "at": "2026-12-29T07:10:00.000Z",
           "by": "maker",
           "message": "REPLAN：註解更新只依賴 E-08 收尾（T-0807），不等待 T-0620 頂欄對比鏈，避免 T-0617 needs_human 卡住整條 E-07。"
+        },
+        {
+          "at": "2026-12-31T07:05:00.000Z",
+          "by": "maker",
+          "message": "PR #50：orbita-mcp.ts 檔頭註解對齊 ux-audit；列出 note_delete、note_facets、note_graph 等仍缺契約。"
         }
       ]
     },
