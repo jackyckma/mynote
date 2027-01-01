@@ -628,6 +628,17 @@ export function buildStoredZip(files: { name: string; text: string }[]): Uint8Ar
   return out;
 }
 
+export {
+  applySuggestion,
+  fakeAssistant,
+  type AssistantInput,
+  type AssistantNoteRef,
+  type AssistantProvider,
+  type AssistantSuggestion,
+  type MutableAssistantNote,
+  type SuggestionPart,
+} from "@mynote/core/assistant";
+
 export function readStoredZip(bytes: Uint8Array): { name: string; text: string }[] {
   const decoder = new TextDecoder();
   const files: { name: string; text: string }[] = [];
