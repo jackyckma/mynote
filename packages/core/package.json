@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./assistant": "./src/assistant.ts",
     "./note-types": "./src/note-types.ts"
   }
 }
