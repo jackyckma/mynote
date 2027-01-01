@@ -353,6 +353,13 @@ export function createApp(
     return c.json(await editWithAgent(store, body.id));
   });
 
+  app.post("/api/assistant/suggest", async (c) => {
+    const body = await jsonBody<{ id?: string }>(c);
+    if (!body.id) throw new StoreError(400, "缺少 id");
+    const { suggestForNote } = await import("./assistant.ts");
+    return c.json(await suggestForNote(store, body.id));
+  });
+
   return app;
 }
 
