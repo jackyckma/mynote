@@ -3,8 +3,9 @@
   "locks": {
     "T-0701": {
       "by": "maker",
-      "branch": null,
-      "pr": null
+      "since": "2027-01-01T07:04:26.704Z",
+      "branch": "cursor/t-0701-assistant-fake-provider",
+      "pr": 51
     }
   }
 }
