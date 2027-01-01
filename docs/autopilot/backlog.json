@@ -1421,9 +1421,15 @@
         "T-0701"
       ],
       "flag": null,
-      "status": "in_progress",
+      "status": "in_review",
       "retries": 0,
-      "feedback": []
+      "feedback": [
+        {
+          "at": "2027-01-01T19:12:00.000Z",
+          "by": "maker",
+          "message": "PR #52 opened; acceptance green"
+        }
+      ]
     },
     {
       "id": "T-0703",

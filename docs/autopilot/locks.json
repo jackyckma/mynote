@@ -4,8 +4,8 @@
     "T-0702": {
       "by": "maker",
       "since": "2027-01-01T19:06:00.000Z",
-      "branch": null,
-      "pr": null
+      "branch": "cursor/T-0702-assistant-suggest-api",
+      "pr": "https://github.com/jackyckma/mynote/pull/52"
     }
   }
 }
