@@ -1390,13 +1390,18 @@
         "T-0621"
       ],
       "flag": null,
-      "status": "in_review",
+      "status": "done",
       "retries": 0,
       "feedback": [
         {
           "at": "2027-01-01T07:04:26.704Z",
           "by": "maker",
           "message": "PR #51 opened; implementation ready for checker."
+        },
+        {
+          "at": "2027-01-01T08:02:10.000Z",
+          "by": "checker",
+          "message": "PR #51 merged after verify-all green."
         }
       ]
     },
