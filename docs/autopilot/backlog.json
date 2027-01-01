@@ -1421,13 +1421,18 @@
         "T-0701"
       ],
       "flag": null,
-      "status": "in_review",
+      "status": "done",
       "retries": 0,
       "feedback": [
         {
           "at": "2027-01-01T19:12:00.000Z",
           "by": "maker",
           "message": "PR #52 opened; acceptance green"
+        },
+        {
+          "at": "2027-01-01T20:06:07.000Z",
+          "by": "checker",
+          "message": "PR #52 merged after verify-all green."
         }
       ]
     },
