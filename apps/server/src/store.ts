@@ -103,6 +103,7 @@ export interface NotePatch {
   topic?: string | null;
   sourceUrl?: string | null;
   confidence?: string | null;
+  tags?: string[];
 }
 
 export interface ExportedFile {
@@ -520,6 +521,7 @@ export class NoteStore {
         id,
       );
       if (patch.body !== undefined) this.syncWikilinks(id, body, now);
+      if (patch.tags !== undefined) this.replaceTags(id, patch.tags);
     });
     return this.get(id);
   }

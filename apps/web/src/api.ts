@@ -1,4 +1,4 @@
-import type { ColumnKey, LinkKind, NoteKind, PaperKey, ReadStatus } from "@mynote/core";
+import type { AssistantSuggestion, ColumnKey, LinkKind, NoteKind, PaperKey, ReadStatus } from "@mynote/core";
 
 export interface NoteSummary {
   id: string;
@@ -261,6 +261,8 @@ export const api = {
   settings: () => request<{ agentCommand: string }>("/api/settings"),
   saveSettings: (agentCommand: string) => request<{ agentCommand: string }>("/api/settings", { method: "PUT", body: JSON.stringify({ agentCommand }) }),
   agentEdit: (id: string) => request<NoteDetail>("/api/agent/edit", { method: "POST", body: JSON.stringify({ id }) }),
+  assistantSuggest: (id: string) =>
+    request<AssistantSuggestion>("/api/assistant/suggest", { method: "POST", body: JSON.stringify({ id }) }),
 };
 
 export async function downloadExport(): Promise<void> {

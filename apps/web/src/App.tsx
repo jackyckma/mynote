@@ -1,4 +1,4 @@
-import { COLUMNS, NOTE_TYPES, PAPERS, expandSlashLine, exportFilename, filterCommands, noteIdForWikilinkTitle, paperTilt, previewDelay, rankNoteSearch, serializeNoteFile, setTaskDone, windowSlice, type ColumnKey, type NoteKind, type PaperKey, type ReadStatus } from "@mynote/core";
+import { COLUMNS, NOTE_TYPES, PAPERS, applySuggestion, expandSlashLine, exportFilename, filterCommands, noteIdForWikilinkTitle, paperTilt, previewDelay, rankNoteSearch, serializeNoteFile, setTaskDone, windowSlice, type AssistantSuggestion, type ColumnKey, type NoteKind, type PaperKey, type ReadStatus, type SuggestionPart } from "@mynote/core";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { api, downloadExport, downloadNoteFile, openSticky, type NoteDetail, type NotePatch, type NoteSummary, type OrbitaBrowseItem, type OrbitaBrowseMemory, type OrbitaBrowseMemoryItem, type OrbitaBrowseNote, type OrbitaBrowseProject, type OrbitaBrowseProjectItem, type OrbitaBrowseTicket, type OrbitaBrowseTicketItem } from "./api";
 import { useDraftSaver } from "./draft";
@@ -884,6 +884,11 @@ function WritePane({
   const [tagDraft, setTagDraft] = useState("");
   const [linkTarget, setLinkTarget] = useState("");
   const [orbitaSendStatus, setOrbitaSendStatus] = useState("");
+  const [assistantSuggestion, setAssistantSuggestion] = useState<AssistantSuggestion | null>(null);
+  const [assistantForNoteId, setAssistantForNoteId] = useState<string | null>(null);
+  const [assistantBusy, setAssistantBusy] = useState(false);
+  const [assistantError, setAssistantError] = useState("");
+  const assistantRequestGen = useRef(0);
   const draft = useDraftSaver(id, onChange);
   const note = draft.note;
   const status = draft.status;
@@ -967,8 +972,118 @@ function WritePane({
   }, [note?.body]);
 
   useEffect(() => {
+    assistantRequestGen.current += 1;
     setOrbitaSendStatus("");
+    setAssistantSuggestion(null);
+    setAssistantForNoteId(null);
+    setAssistantError("");
+    setAssistantBusy(false);
   }, [id]);
+
+  async function requestAssistantSuggestions(): Promise<void> {
+    if (!note) return;
+    const forId = note.id;
+    const gen = ++assistantRequestGen.current;
+    setAssistantError("");
+    setAssistantBusy(true);
+    try {
+      await draft.flush();
+      const suggestion = await api.assistantSuggest(forId);
+      if (assistantRequestGen.current !== gen || draft.note?.id !== forId) return;
+      setAssistantForNoteId(forId);
+      setAssistantSuggestion(suggestion);
+    } catch (reason) {
+      if (assistantRequestGen.current !== gen) return;
+      setAssistantSuggestion(null);
+      setAssistantForNoteId(null);
+      setAssistantError(reason instanceof Error ? reason.message : "無法取得建議");
+    } finally {
+      if (assistantRequestGen.current === gen) setAssistantBusy(false);
+    }
+  }
+
+  async function acceptAssistantPart(part: SuggestionPart): Promise<void> {
+    const current = draft.note;
+    if (!current || !assistantSuggestion || assistantForNoteId !== current.id) {
+      if (assistantSuggestion && assistantForNoteId !== current?.id) dismissAssistantSuggestions();
+      return;
+    }
+    const merged = applySuggestion(
+      { title: current.title, body: current.body, tags: [...current.tags] },
+      assistantSuggestion,
+      part,
+    );
+    const patch: NotePatch = {};
+    if (part === "title" && merged.title !== current.title) patch.title = merged.title;
+    if (part === "tags") patch.tags = merged.tags;
+    if ((part === "format" || part === "clean" || part === "links") && merged.body !== current.body) {
+      patch.body = merged.body;
+    }
+    if (Object.keys(patch).length === 0) return;
+    const saved = await changeMeta(() => api.patch(current.id, { ...patch, expectedUpdatedAt: current.updatedAt }));
+    if (!saved) return;
+    setAssistantSuggestion((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev };
+      if (part === "format") {
+        next.format = null;
+        next.clean = null;
+      } else if (part === "clean") {
+        next.clean = null;
+        next.format = null;
+      } else if (part === "links") {
+        next.links = [];
+        next.format = null;
+        next.clean = null;
+      } else if (part === "title") {
+        next.title = null;
+      } else if (part === "tags") {
+        next.tags = [];
+      }
+      return next;
+    });
+  }
+
+  function dismissAssistantSuggestions(): void {
+    setAssistantSuggestion(null);
+    setAssistantForNoteId(null);
+    setAssistantError("");
+  }
+
+  function assistantPartVisible(suggestion: AssistantSuggestion, part: SuggestionPart): boolean {
+    switch (part) {
+      case "format":
+        return suggestion.format !== null;
+      case "clean":
+        return suggestion.clean !== null;
+      case "title":
+        return suggestion.title !== null;
+      case "tags":
+        return suggestion.tags.length > 0;
+      case "links":
+        return suggestion.links.length > 0;
+      default:
+        return false;
+    }
+  }
+
+  function assistantPartPreview(suggestion: AssistantSuggestion, part: SuggestionPart): string {
+    switch (part) {
+      case "format":
+        return suggestion.format ?? "";
+      case "clean":
+        return suggestion.clean ?? "";
+      case "title":
+        return suggestion.title ?? "";
+      case "tags":
+        return suggestion.tags.join("、");
+      case "links":
+        return suggestion.links.map((title) => `[[${title}]]`).join(" ");
+      default:
+        return "";
+    }
+  }
+
 
   useEffect(() => {
     if (!focusBody || !note) return;
@@ -1079,6 +1194,63 @@ function WritePane({
         </div>
       </div>
       <aside className="meta">
+        <div className="assistant-panel">
+          <div className="assistant-panel-head">
+            <span>助手</span>
+            <button
+              type="button"
+              className="touch-target"
+              data-assistant-suggest
+              disabled={assistantBusy}
+              onClick={() => void requestAssistantSuggestions()}
+            >
+              {assistantBusy ? "正在想…" : "請給建議"}
+            </button>
+          </div>
+          {assistantError ? <p className="assistant-error">{assistantError}</p> : null}
+          {assistantSuggestion ? (
+            <div className="assistant-suggestions">
+              {assistantPartVisible(assistantSuggestion, "format") ? (
+                <article className="assistant-card" data-assistant-part="format">
+                  <header>整理內文</header>
+                  <p className="assistant-preview">{assistantPartPreview(assistantSuggestion, "format")}</p>
+                  <button type="button" data-assistant-accept="format" onClick={() => void acceptAssistantPart("format")}>接受</button>
+                </article>
+              ) : null}
+              {assistantPartVisible(assistantSuggestion, "tags") ? (
+                <article className="assistant-card" data-assistant-part="tags">
+                  <header>建議標籤</header>
+                  <p className="assistant-preview">{assistantPartPreview(assistantSuggestion, "tags")}</p>
+                  <button type="button" data-assistant-accept="tags" onClick={() => void acceptAssistantPart("tags")}>接受</button>
+                </article>
+              ) : null}
+              {assistantPartVisible(assistantSuggestion, "links") ? (
+                <article className="assistant-card" data-assistant-part="links">
+                  <header>建議連結</header>
+                  <p className="assistant-preview">{assistantPartPreview(assistantSuggestion, "links")}</p>
+                  <button type="button" data-assistant-accept="links" onClick={() => void acceptAssistantPart("links")}>接受</button>
+                </article>
+              ) : null}
+              {assistantPartVisible(assistantSuggestion, "title") ? (
+                <article className="assistant-card" data-assistant-part="title">
+                  <header>建議標題</header>
+                  <p className="assistant-preview">{assistantPartPreview(assistantSuggestion, "title")}</p>
+                  <button type="button" data-assistant-accept="title" onClick={() => void acceptAssistantPart("title")}>接受</button>
+                </article>
+              ) : null}
+              {assistantPartVisible(assistantSuggestion, "clean") ? (
+                <article className="assistant-card" data-assistant-part="clean">
+                  <header>清理網頁殘渣</header>
+                  <p className="assistant-preview">{assistantPartPreview(assistantSuggestion, "clean")}</p>
+                  <button type="button" data-assistant-accept="clean" onClick={() => void acceptAssistantPart("clean")}>接受</button>
+                </article>
+              ) : null}
+              <button type="button" className="assistant-dismiss" data-assistant-dismiss onClick={dismissAssistantSuggestions}>
+                放下
+              </button>
+            </div>
+          ) : null}
+        </div>
         <label>
           看板欄
           <select value={note.columnKey} onChange={(event) => edit({ columnKey: event.target.value as ColumnKey })}>
