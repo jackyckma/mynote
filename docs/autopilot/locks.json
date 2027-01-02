@@ -1,4 +1,11 @@
 {
   "_doc": "Task lease lock on main. Maker writes lock + in_progress on main BEFORE branching.",
-  "locks": {}
+  "locks": {
+    "T-0703": {
+      "by": "maker",
+      "since": "2027-01-02T07:02:07.000Z",
+      "branch": null,
+      "pr": null
+    }
+  }
 }
