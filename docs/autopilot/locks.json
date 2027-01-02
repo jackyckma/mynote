@@ -1,11 +1,4 @@
 {
   "_doc": "Task lease lock on main. Maker writes lock + in_progress on main BEFORE branching.",
-  "locks": {
-    "T-0703": {
-      "by": "maker",
-      "since": "2027-01-02T07:02:07.000Z",
-      "branch": "cursor/T-0703-assistant-suggest-ui",
-      "pr": "https://github.com/jackyckma/mynote/pull/53"
-    }
-  }
+  "locks": {}
 }
