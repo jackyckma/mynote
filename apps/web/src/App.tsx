@@ -885,8 +885,10 @@ function WritePane({
   const [linkTarget, setLinkTarget] = useState("");
   const [orbitaSendStatus, setOrbitaSendStatus] = useState("");
   const [assistantSuggestion, setAssistantSuggestion] = useState<AssistantSuggestion | null>(null);
+  const [assistantForNoteId, setAssistantForNoteId] = useState<string | null>(null);
   const [assistantBusy, setAssistantBusy] = useState(false);
   const [assistantError, setAssistantError] = useState("");
+  const assistantRequestGen = useRef(0);
   const draft = useDraftSaver(id, onChange);
   const note = draft.note;
   const status = draft.status;
@@ -970,30 +972,42 @@ function WritePane({
   }, [note?.body]);
 
   useEffect(() => {
+    assistantRequestGen.current += 1;
     setOrbitaSendStatus("");
     setAssistantSuggestion(null);
+    setAssistantForNoteId(null);
     setAssistantError("");
     setAssistantBusy(false);
   }, [id]);
 
   async function requestAssistantSuggestions(): Promise<void> {
     if (!note) return;
+    const forId = note.id;
+    const gen = ++assistantRequestGen.current;
     setAssistantError("");
     setAssistantBusy(true);
     try {
       await draft.flush();
-      setAssistantSuggestion(await api.assistantSuggest(note.id));
+      const suggestion = await api.assistantSuggest(forId);
+      if (assistantRequestGen.current !== gen || draft.note?.id !== forId) return;
+      setAssistantForNoteId(forId);
+      setAssistantSuggestion(suggestion);
     } catch (reason) {
+      if (assistantRequestGen.current !== gen) return;
       setAssistantSuggestion(null);
+      setAssistantForNoteId(null);
       setAssistantError(reason instanceof Error ? reason.message : "無法取得建議");
     } finally {
-      setAssistantBusy(false);
+      if (assistantRequestGen.current === gen) setAssistantBusy(false);
     }
   }
 
   async function acceptAssistantPart(part: SuggestionPart): Promise<void> {
     const current = draft.note;
-    if (!current || !assistantSuggestion) return;
+    if (!current || !assistantSuggestion || assistantForNoteId !== current.id) {
+      if (assistantSuggestion && assistantForNoteId !== current?.id) dismissAssistantSuggestions();
+      return;
+    }
     const merged = applySuggestion(
       { title: current.title, body: current.body, tags: [...current.tags] },
       assistantSuggestion,
@@ -1010,17 +1024,29 @@ function WritePane({
     if (!saved) return;
     setAssistantSuggestion((prev) => {
       if (!prev) return prev;
-      if (part === "format") return { ...prev, format: null };
-      if (part === "clean") return { ...prev, clean: null };
-      if (part === "title") return { ...prev, title: null };
-      if (part === "tags") return { ...prev, tags: [] };
-      if (part === "links") return { ...prev, links: [] };
-      return prev;
+      const next = { ...prev };
+      if (part === "format") {
+        next.format = null;
+        next.clean = null;
+      } else if (part === "clean") {
+        next.clean = null;
+        next.format = null;
+      } else if (part === "links") {
+        next.links = [];
+        next.format = null;
+        next.clean = null;
+      } else if (part === "title") {
+        next.title = null;
+      } else if (part === "tags") {
+        next.tags = [];
+      }
+      return next;
     });
   }
 
   function dismissAssistantSuggestions(): void {
     setAssistantSuggestion(null);
+    setAssistantForNoteId(null);
     setAssistantError("");
   }
 
