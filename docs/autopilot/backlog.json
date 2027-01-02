@@ -1457,9 +1457,15 @@
         "T-0702"
       ],
       "flag": null,
-      "status": "in_progress",
+      "status": "in_review",
       "retries": 0,
-      "feedback": []
+      "feedback": [
+        {
+          "at": "2027-01-02T07:05:00.000Z",
+          "by": "maker",
+          "message": "PR opened: https://github.com/jackyckma/mynote/pull/53"
+        }
+      ]
     },
     {
       "id": "T-0704",
