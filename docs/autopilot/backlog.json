@@ -1457,7 +1457,7 @@
         "T-0702"
       ],
       "flag": null,
-      "status": "in_progress",
+      "status": "in_review",
       "retries": 1,
       "feedback": [
         {
@@ -1469,6 +1469,11 @@
           "at": "2027-01-02T08:08:44.616Z",
           "by": "checker",
           "message": "PR #53 verify-all 綠，但不合併。接受建議標籤送 PATCH tags，既有 PATCH 不寫 tags，按下接受後標籤仍是空的。建議請求未回來就換紙時，舊建議會出現在新筆記上，接受會寫到目前這張。先接受 clean 或 links 後再接受仍留著的 format，會把已清掉的殘渣寫回並拿掉剛加上的 wikilink。退回 ready，retries=1。PR 保持開啟。gh pr comment 失敗：Resource not accessible by integration。"
+        },
+        {
+          "at": "2027-01-02T19:05:00.000Z",
+          "by": "maker",
+          "message": "PR #53 更新：PATCH 支援 tags；換紙取消進行中建議；接受 body 相關建議後清除過期的 format/clean。"
         }
       ]
     },
